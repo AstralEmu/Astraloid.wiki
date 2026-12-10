@@ -56,6 +56,53 @@ license would not be redistributable. It can be added only with a written
 redistribution permission from the author, or if the project publishes a
 license that allows it.
 
+## Filling the Obtainium list
+
+`AstraloidAppList` (`overlay/apps/importer`) hands the pack to Obtainium through
+its public deep link `obtainium://apps/<json>`. Obtainium shows its own import
+confirmation and writes its own list; the user confirms once.
+
+1. At boot, if the pack holds app ids never sent before, a notification is posted.
+2. Tapping it (or the "Emulation app list" launcher icon) opens the confirmation.
+3. The ids sent are remembered. They are never sent again by themselves, so an
+   entry the user edited or removed stays as the user left it.
+4. Daily, on an unmetered network, the app reads the latest release of the
+   repository named in `obtainium.pin`, verifies the asset against the SHA-256
+   digest GitHub publishes, and offers only the new ids.
+
+If the user cancels the confirmation, the app cannot know it: opening the
+launcher icon with nothing pending offers to send the whole list again.
+
+Why this mechanism (Obtainium v1.7.5 sources):
+
+- Obtainium reads one JSON per app from `app_data` in its external files
+  directory (`lib/providers/apps_provider_lifecycle.dart`, `getAppsDir`,
+  `loadApps`). Writing there without root needs a platform-signed app holding
+  `ACCESS_MTP`, which opens the `Android/data` of every app
+  (`frameworks/base/services/core/java/com/android/server/StorageManagerService.java`,
+  `getMountModeInternal`). Rejected: too much privilege.
+- The deep link is exported by `android/app/src/main/AndroidManifest.xml` and
+  handled in `lib/pages/home.dart` (`interpretLink`). It needs no permission,
+  and no fully silent variant exists: the confirmation is always shown.
+
+The app is an ordinary product app (default certificate, no privileged or
+platform permission, no SELinux rule). Its permissions are internet and network
+state (update), boot completed (trigger) and notifications (granted by
+default, revocable).
+
+Limits:
+
+- Only the `apps` array is sent. The `settings` block of the pack (category
+  colours, grouping, update interval) and the preferences the old module merged
+  are not applied.
+- A later change of an already sent entry (for example a new source URL) is not
+  propagated, because Obtainium's list cannot be read to tell whether the user
+  changed it.
+- An app the user had added by hand with an id of the pack is part of the first
+  offer; Obtainium warns about the number of entries it would replace.
+- Updated packs are trusted through HTTPS and the GitHub release digest, not a
+  pinned hash; the user still confirms the import.
+
 ## Installer spoofing is not reproduced
 
 The old Magisk module installed the same APK with:
