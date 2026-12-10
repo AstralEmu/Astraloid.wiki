@@ -1,0 +1,28 @@
+# Current state (2026-12-10)
+
+## Branches
+- `fix/L26-sync-retry` (`89b997e`): de facto integration branch. To be merged into `flow` once CI is green on that commit.
+- `flow`, `develop`: created from `main` (`aaf0dff`).
+- `chore/tk-59d5b3-align`: alignment files installed by `tk align`, not committed (see Decisions, open points).
+- `feature/L21-obtainium-import`: Obtainium list import (`a2b2676`), rolling release work in progress.
+- `fix/L7-input-keyboard` (`30870d2`): touch keyboard fix, not reviewed, not merged.
+
+## CI
+- ROM run 48640527623 (commit `974a785`): in progress at 22:23 UTC. Holds the branded recovery, none of the later fixes.
+
+## Console
+- Runs the ROM of commit `34f0201`. USB debugging with root, system partitions remounted (overlayfs).
+- Carries a test build of Thor Assistant without `sharedUserId` (originals: `$HOME/.cache/astraloid/tmp/live`). A reflash removes it.
+
+## Open bugs seen on the console
+| Bug | State | Ticket |
+| --- | --- | --- |
+| Thor Assistant crashes | privileged WebView error gone in the test build; WebView renderer still dies, cause unknown; sysfs writes denied | tk-d67422 |
+| Touch keyboard hidden, dead mapping session | fix to review | tk-baaa30 |
+| Remap drops other controls, profile lost | not started | tk-aa4c64 |
+| Obtainium list empty | fix to review | tk-8a0bce |
+| Focus on the bottom screen | owner observation needed | tk-33569a |
+| Flash replaced the branded recovery with LineageOS recovery | branded recovery built since `974a785`, not verified in a CI ROM | thor-module L29 |
+
+## Not done
+- OTA updates (tk-6199d3), rolling release (tk-3efbeb), repo alignment (tk-59d5b3).
