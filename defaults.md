@@ -105,3 +105,46 @@ runs from `tests/test.sh`.
   synced trees. The service deliberately reuses the vendor post-boot service
   form (`/vendor/bin/sh` plus a script) so it runs with the same domain and
   permissions as the service that already writes this file.
+
+## Module parity (tk-bec8e5)
+
+This section supersedes the rows of "Dropped" it names. Owner order: align with
+the old module; a user preference is a first-boot default, never re-forced.
+
+`overlay/module-parity` runs `astraloid-parity` after boot and unlock. Each step
+is recorded in a global setting `astraloid_default_<step>` once it succeeded and
+never runs again.
+
+| Module | Applied as |
+| --- | --- |
+| `screen_off_timeout=300000` | `settings put system` |
+| `ui_night_mode=2` | `cmd uimode night yes` |
+| `lockscreen.disabled=1` | `locksettings set-disabled true` |
+| `wifi_scan_throttle_enabled=0` | `cmd wifi set-scan-throttling-enabled disabled` (root only: `WifiShellCommand.java:611-613`) |
+| ACC capacity 70-75 | LineageOS charging control: mode limit, 75, recharge margin 5 (overlay on `lineageos.platform`). ACC temperature limits have no LineageOS setting and are not applied |
+| debloat (`customize.sh`) | `pm disable-user` of the module's list without `com.odin.*`. The module's Wi-Fi configuration backup is not ported |
+
+Security compromises: the lock screen is off by default, as in the module; the
+services run in the platform `shell` domain, one of them with UID root and no
+capability. Re-enable a package with `pm enable <package>`.
+
+Also ported: the 8 px panel refresh every four hours (`PixelShiftSchedule`), and
+the AYN button waking the device out of the screensaver (`DEVICE_POWER`).
+`alert_window_notification_state_com.thor.assistant` needs nothing: the
+assistant holds `INTERNAL_SYSTEM_WINDOW`, so no notification is created
+(`wm/Session.java:818,839`).
+
+Not ported:
+
+| Module | Why |
+| --- | --- |
+| OOM `-1000` loop | `android:persistent` is refused by `tests/assistant/test.sh:70`; a root writer needs `dac_override` (`system/sepolicy/private/domain.te:2082`) |
+| IME watchdog | its guard reads `mInputMethodTarget` in `dumpsys window`, which this platform does not print (`DisplayContent.java:4152` prints `mImeInputTarget`): a verbatim copy never fires |
+| SurfaceFlinger call 1000 | unused code (`SurfaceFlinger.cpp:7515`), no effect |
+| `gpio-keys.kl` (194 to HOME) | 194 is the AYN button; the assistant filters `KEYCODE_F24` (`ThorKeyService.java`, `tests/assistant/test.sh:133`) |
+| Wi-Fi forensic logger | reads the supplicant socket in `/data/vendor`, closed to system domains (`domain.te:1194-1217`) |
+| `ime_fixed`, `ime_show_on_second` | read nowhere in `frameworks/base` |
+| Obtainium preferences | app private data (`domain.te:1868-1884`, neverallow) |
+| daily pack download | the module deleted the file a minute after writing it; nothing read it |
+
+Unverified: no ROM build, nothing run on a console.
