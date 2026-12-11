@@ -73,3 +73,34 @@ Everything below was measured on the console with `dumpsys`, `logcat` and
   `system:system`, `pwm1` is still `root:root`, and
   `init.svc.thor-hardware-permissions` is `stopped` while the audit log shows
   `avc: denied { read } comm="thor-hardware-p" name="hwmon"`.
+
+## 2026-12-11 - WebView UID fix implemented (tk-d67422)
+
+- Branch `fix/tk-d67422-webview-uid` from `origin/fix/L26-sync-retry`, commit
+  `ca91f31eea3273dbd2494726c654a2fc75354519be72758c19f0e3b85cddb883`, pushed,
+  not merged.
+- The app drops `android:sharedUserId`, keeps `certificate: "platform"` and
+  the privileged system_ext install; `seapp_contexts` maps it to
+  `app_data_file` with `levelFrom=all`, and `mlstrustedsubject` is gone
+  because `app.te` grants `app_data_file` to `appdomain` outside it.
+- The signature permission `com.astraloid.permission.HARDWARE` carries the
+  `astraloid_hw` supplementary GID through
+  `system_ext/etc/permissions/astraloid-hardware-gid.xml`; the AID is 2999 in
+  `overlay/config.fs` (OEM range 2900-2999).
+- `thor-hardware-permissions` looks the group up with `getgrnam` (no literal
+  uid or gid) and hands `pwm1`, the eight stick LED zones and both panel
+  backlights to it with `chown (uid_t)-1, gid` plus `chmod 0660`, enumerating
+  `/sys/class/{hwmon,leds,backlight}`.
+- `genfs_contexts` now uses the console-proven
+  `.../mdss_mdp/backlight/panel{0,1}-backlight` paths and labels
+  `/sys/class/hwmon` and `/sys/class/backlight` so the class directories can
+  be listed. The vendor policy gains a traversal-only
+  `allow domain vendor_sysfs_graphics:dir search;` for the backlight parent.
+- The app keeps `rw_dir_file` on `thor_sysfs_backlight`, `thor_sysfs_fan` and
+  `vendor_sysfs_ayn_leds_type`, and states `sysfs:dir search` and
+  `sysfs_leds:dir search` explicitly.
+- Proof: `bash tests/test.sh` (all suites green), `bash scripts/lint.sh`,
+  `tk gate --only lint` and `tk gate --only tests` green; the helper compiles
+  with the host `g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only`.
+- Unverified: no ROM build and no boot; the SELinux policy was not compiled and
+  the WebView renderer was not observed with the new label.

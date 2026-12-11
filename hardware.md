@@ -1,22 +1,22 @@
 # Hardware control (L14)
 
 Thor Assistant drives the stick LEDs, both panel backlights, the fan and the
-display refresh rate without AYN settings keys and without su. It runs with the
-system UID and writes only the sysfs nodes proved below; everything else uses a
+display refresh rate without AYN settings keys and without su. It no longer runs with the
+system UID, and writes only the sysfs nodes proved below; everything else uses a
 framework API.
 
 Status: source-complete, not built and not observed on a device (a ROM build
-was already running; nothing was synced).
+was already running; nothing was synced). The console proofs quoted below were read on the device by the owner; no ROM build or boot was done for this change.
 
 ## Execution model
 
 | Claim | Proof |
 | --- | --- |
-| The app shares the system UID. | `overlay/thor-assistant/AndroidManifest.xml:4` |
+| The app no longer shares the system UID; it runs at a normal app UID and receives the hardware nodes through a supplementary GID. | `overlay/thor-assistant/AndroidManifest.xml:4` (no `sharedUserId`), `overlay/thor-assistant/permissions/astraloid-hardware-gid.xml` |
 | It is platform-signed, privileged and installed in system_ext. | `overlay/thor-assistant/Android.bp:12-15` |
-| Its domain is `thor_assistant_app`, not the broad `system_app`. | `overlay/sepolicy/seapp_contexts:1` |
+| Its domain is `thor_assistant_app`, not the broad `system_app`. | `overlay/sepolicy/seapp_contexts:1` (old, inert rule) and `:5` (active rule) |
 | The domain is a coredomain app domain. | `overlay/sepolicy/thor_assistant.te` (`type ... coredomain`, `app_domain()`) |
-| This is the model already used by AynParts. | `hardware/ayn/packages/AynParts/AndroidManifest.xml:7`, `hardware/ayn/sepolicy/qti/private/seapp_contexts:1`, `hardware/ayn/sepolicy/qti/private/aynparts_app.te:1-21` |
+| This is not the model already used by AynParts, which keeps the system UID through `sharedUserId`. | `hardware/ayn/packages/AynParts/AndroidManifest.xml:7`, `hardware/ayn/sepolicy/qti/private/seapp_contexts:1`, `hardware/ayn/sepolicy/qti/private/aynparts_app.te:1-21` |
 | No su binary is executed anywhere in the app. | `tests/assistant/test.sh` asserts the absence of `/product/bin/su` and of the old shell engine in `ThorJsBridge.java` |
 
 The app was previously an ordinary unprivileged app that shelled out to su for
@@ -33,7 +33,7 @@ four per stick: `/sys/class/leds/{left,right}:stick:{0..3}`.
 
 | Claim | Proof |
 | --- | --- |
-| The nodes receive mode 0660 and owner system:system. | `hardware/ayn/init/ueventd.ayn.rc:15-19` |
+| The nodes receive mode 0660 and owner system:system from ueventd, then the helper re-chowns them to the `astraloid_hw` group. | `hardware/ayn/init/ueventd.ayn.rc:15-19`, `overlay/hardware/thor-hardware/thor-hardware-permissions.cpp` |
 | init reads the ueventd file the AYN package installs. | `system/core/init/ueventd.cpp:126-133`: a normal device parses `/system/etc/ueventd.rc`; `hardware/ayn/init/Android.bp` installs the AYN rules as that file (`device_specific`) |
 | The canonical device subtrees carry the public attribute `vendor_sysfs_ayn_leds_type`. | `hardware/ayn/sepolicy/qti/vendor/genfs_contexts:2-11`, `hardware/ayn/sepolicy/qti/public/attributes:1`, `hardware/ayn/sepolicy/qti/vendor/file.te:8` |
 | AynParts is granted the same access, which proves the attribute is usable from system_ext private policy. | `hardware/ayn/sepolicy/qti/private/aynparts_app.te:20` |
@@ -51,9 +51,9 @@ Both panels register a raw backlight device named `panel0-backlight` and
 | Claim | Proof |
 | --- | --- |
 | The device name is built as `panel%u-backlight`. | `kernel/ayn/qcs8550-modules/qcom/opensource/display-drivers/msm/sde/sde_connector.c:244` |
-| Its parent is the DRM card device (`dev->dev`), which places it under `.../drm/card0/`. | `sde_connector.c:246`; the app's existing `measured_fps` read uses the same `.../drm/card0/` base (`ThorJsBridge.java`) |
+| Its parent is the DRM card device (`dev->dev`), which places it under `.../drm/card0/` in the kernel source, but the console `readlink -f` proves the live path is `.../mdss_mdp/backlight/panel{0,1}-backlight`. | `sde_connector.c:246`; the app's existing `measured_fps` read uses the same `.../drm/card0/` base (`ThorJsBridge.java`) |
 | `max_brightness` comes from the panel configuration. | `sde_connector.c:242-243` |
-| Both `brightness` and `max_brightness` are chowned system:system by the device init. | `device/ayn/qcs8550-common/init/init.qcom.rc:220-223` |
+| Both `brightness` and `max_brightness` are chowned system:system by the device init, then the helper re-chowns `brightness` to the `astraloid_hw` group. | `device/ayn/qcs8550-common/init/init.qcom.rc:220-223` |
 
 The top panel mirrors `Settings.System.SCREEN_BRIGHTNESS` (0-255) into its
 0-4095 sysfs scale. The bottom panel has no framework owner, so its level is
@@ -86,15 +86,18 @@ The attribute is created root:root 0644. ueventd cannot be extended: a normal
 device parses only `/system/etc/ueventd.rc` (`system/core/init/ueventd.cpp:126-133`),
 which the AYN package already owns, and init itself is forbidden to write sysfs
 (`system/sepolicy/private/init.te:856`). A small root helper therefore hands
-the file to the system UID once per boot:
+the file to the system UID once per boot in the old model; it now hands it to the `astraloid_hw` group:
 
 - `overlay/hardware/thor-hardware/thor-hardware-permissions.cpp` finds the
   `pwmfan` hwmon directory and applies `chown 1000:1000` and `chmod 0660` to
-  `pwm1`.
+  `pwm1` in the old model; it now looks up `astraloid_hw` with `getgrnam` and
+  applies `chown (uid_t)-1, gid` plus `chmod 0660` to `pwm1`, the stick LEDs and
+  both backlights, enumerating `/sys/class/{hwmon,leds,backlight}`.
 - `thor-hardware-permissions.rc` runs it once as root with only `CHOWN` and
   `FOWNER` capabilities, after `sys.boot_completed=1` so the module is loaded.
 - `overlay/sepolicy/thor_hardware.te` grants it the fan subtree and those two
-  capabilities only.
+  capabilities only, plus traversal of the hwmon and backlight class directories
+  and setattr on the backlight and AYN LED attributes.
 
 The same PWM is a thermal cooling device (`cooling-levels` in the DT node), so
 a manual value lasts until the thermal governor next updates the fan. This is a
@@ -112,12 +115,12 @@ dropped; see below.
 
 | Claim | Proof |
 | --- | --- |
-| The app runs as `android.uid.system` and is platform-signed, so seapp_contexts maps it to `thor_assistant_app` with `system_app_data_file`, the same pattern as AynParts. | `overlay/thor-assistant/AndroidManifest.xml:4` (`sharedUserId`); `overlay/thor-assistant/Android.bp:13` (`certificate: "platform"`); `overlay/sepolicy/seapp_contexts:1`; precedent `hardware/ayn/packages/AynParts/AndroidManifest.xml:7` and `hardware/ayn/sepolicy/qti/private/aynparts_app.te:1-21` |
+| The app no longer runs as `android.uid.system`, and it is platform-signed, so seapp_contexts maps it to `thor_assistant_app` with `app_data_file` instead of `system_app_data_file`, the same pattern as AynParts applies to the domain name only, with the data type and the UID model differing. | `overlay/thor-assistant/AndroidManifest.xml:4` (no `sharedUserId`); `overlay/thor-assistant/Android.bp:13` (`certificate: "platform"`); `overlay/sepolicy/seapp_contexts:1` (old rule) and `:5` (active rule); `overlay/thor-assistant/permissions/astraloid-hardware-gid.xml`; precedent `hardware/ayn/packages/AynParts/AndroidManifest.xml:7` and `hardware/ayn/sepolicy/qti/private/aynparts_app.te:1-21` |
 | genfscon labels the inode reached by walking the dentry, not the `/sys/class` symlink path. | `kernel/ayn/qcs8550/security/selinux/hooks.c:1361` (`dentry_path_raw`) |
-| The canonical backlight paths are `/devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/panel{0,1}-backlight`. | Derived from `sde_connector.c:244-247` (device name, parent) |
+| The canonical backlight paths are `/devices/platform/soc/ae00000.qcom,mdss_mdp/drm/card0/panel{0,1}-backlight` in the source reading, but the console `readlink -f` proves `/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel{0,1}-backlight`. | Derived from `sde_connector.c:244-247` (device name, parent), corrected by the console `readlink -f` |
 | The canonical fan path is `/devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-01/c42d000.qcom,spmi:qcom,pm8550@1:pwm-fan@0`. | SPMI controller node `kalama.dtsi:3362`; PMIC and fan nodes `kalamap-moorechip-thermal.dtsi:29-30`; controller named `spmi-%d` (`spmi/spmi.c:453`), SPMI device named `%d-%02x` (`spmi.c:67`), platform child named by `of_device_make_bus_id` (`of/platform.c:74-97`), populated by the PMIC driver (`mfd/qcom-spmi-pmic.c:156`) |
-| These three subtrees are labelled `thor_sysfs_backlight`, `thor_sysfs_fan` and `thor_sysfs_hwmon`. The last one is the class directory `/sys/devices/virtual/hwmon`, which the app and the helper must list to find the dynamic `hwmonN` index. | `overlay/sepolicy/genfs_contexts` |
-| Path traversal needs no rule beyond the baseline every domain has: directory search on `sysfs` and read on `sysfs` symlinks (`system/sepolicy/private/domain.te:213,271`). The `/sys/class/leds` class symlink is itself labelled `sysfs_leds` (`system/sepolicy/private/genfs_contexts:137`), and following a symlink checks `lnk_file:read` on its inode (`kernel/ayn/qcs8550/security/selinux/hooks.c:3149-3168`), so the app gets exactly that one extra permission. | `overlay/sepolicy/thor_assistant.te`; `system/sepolicy/private/genfs_contexts:137` |
+| These three subtrees are labelled `thor_sysfs_backlight`, `thor_sysfs_fan` and `thor_sysfs_hwmon`. The last one is the class directory `/sys/devices/virtual/hwmon`, which the app and the helper must list to find the dynamic `hwmonN` index; `/sys/class/hwmon` and `/sys/class/backlight` are labelled the same way so both class directories can be enumerated. | `overlay/sepolicy/genfs_contexts` |
+| Path traversal needs no rule beyond the baseline every domain has — directory search on `sysfs` and read on `sysfs` symlinks (`system/sepolicy/private/domain.te:213,271`) — although the policy now states `sysfs:dir search` and `sysfs_leds:dir search` explicitly to match the audit. The `/sys/class/leds` class symlink is itself labelled `sysfs_leds` (`system/sepolicy/private/genfs_contexts:137`), and following a symlink checks `lnk_file:read` on its inode (`kernel/ayn/qcs8550/security/selinux/hooks.c:3149-3168`), so the app gets exactly that one extra permission. | `overlay/sepolicy/thor_assistant.te`; `system/sepolicy/private/genfs_contexts:137` |
 | The app writes only the three labelled types plus the existing AYN LED attribute. | same file: `rw_dir_file` on `thor_sysfs_backlight`, `thor_sysfs_fan` and `vendor_sysfs_ayn_leds_type` |
 | init cannot be used to relabel or write sysfs. | `system/sepolicy/private/init.te:856` (`neverallow init sysfs:file { open write }`) |
 | sysfs does not support extended attributes, so `restorecon`/setfilecon is not an option. | genfscon is the only labelling mechanism for sysfs; the policy uses it |
@@ -181,8 +184,8 @@ $(call inherit-product-if-exists, vendor/extra/hardware/product.mk)
 
 `tests/assistant/test.sh` checks the absence of every dropped key and of the
 su engine, the presence of the sysfs paths and the framework calls, the
-manifest permission set and shared UID, the new SELinux files, the helper, the
-product fragment, and the proofs quoted above in this document. The UI build
+manifest permission set and the absence of `sharedUserId` (shared UID), the new SELinux files, the helper, the
+product fragment, the `astraloid-hardware-gid` permission file, and the proofs quoted above in this document. The UI build
 (`npm ci && npm run build`) still runs from the same test.
 
 ## Unverified
@@ -191,7 +194,7 @@ product fragment, and the proofs quoted above in this document. The UI build
   were not compiled; the ROM build that was already running was left alone.
 - Nothing was synced, and no device was reachable (`adb devices` listed
   nothing). The canonical backlight and fan dentry names are derived from the
-  kernel and device-tree sources, not observed in a live `/sys`.
+  kernel and device-tree sources; the backlight paths were then observed in a live `/sys` with `readlink -f` on the owner's console, the fan dentry was not.
 - `CONFIG_SENSORS_PWM_FAN=m` builds the driver as a module. Whether the vendor
   module list loads it on this image was not verified. If it is not loaded, the
   helper logs that no pwm-fan hwmon device exists and the fan controls are no-ops.
@@ -207,5 +210,5 @@ product fragment, and the proofs quoted above in this document. The UI build
   the attribute and `genfscon` syntax.
 - The bottom-panel log law was calibrated earlier on the device; it was not
   re-measured here.
-- Changing the app to the system UID is a new install identity. Data written by
+- Changing the app to the system UID is no longer the plan: it keeps a normal app UID with a supplementary GID, which is still a new install identity. Data written by
   an older unprivileged installation is not migrated; this is a fresh feature.
