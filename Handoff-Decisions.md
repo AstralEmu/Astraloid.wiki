@@ -25,3 +25,13 @@
 | Date | Rule | Why |
 | --- | --- | --- |
 | 2026-12-11 | A release that publishes neither a digest nor a checksum file fails the build; a license is verified against the GitHub contents API blob SHA-1 and its SHA-256 is recorded. | No artifact is trusted without verification, and GitHub publishes no SHA-256 for repository files. |
+
+## 2026-12-11, after the first boot of cf640f2
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-11 | The primary display is the top screen; fix it with a build-time patch. Launch targets are never forced: a tap launches on the touched screen, a long press offers top or bottom. | Stock AYN behaviour; the report was about the primary screen, not about where games open. |
+| 2026-12-11 | The Obtainium list fills itself, with no launcher entry (an apk is fine if hidden); Obtainium opens at the end of the first-boot wizard. | Nothing to start by hand. |
+| 2026-12-11 | The LineageOS diagnostics step of the wizard is removed: off and never shown. | Owner demand. |
+| 2026-12-11 | Repository alignment is total, with no exception, and is not asked about again. | Owner demand. |
+| 2026-12-11 | GitHub Pages uses the GitHub Actions source. | Enabled by the owner. |
