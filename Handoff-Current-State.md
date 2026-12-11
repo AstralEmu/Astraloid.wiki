@@ -138,3 +138,10 @@ with `AID "astraloid_hw" must be prefixed with a partition name`
 - Branches pushed, not merged into `flow`: `fix/tk-bfe1ef-dream-restore` (popup, `b537cec`), `fix/tk-42130c-no-notification` (base of the new work).
 - Wallpaper (tk-ea77a6): cause found in `WallpaperController.updateWallpaperOffset`, fix waits for the patch mechanism of tk-75b71c.
 - Recovery (tk-d10400): not reproduced; no unattended recovery reboot.
+
+## 2026-12-11 - setup wizard colors and diagnostics step (tk-2fa174, tk-75b71c)
+
+- Branch `fix/tk-75b71c-wizard-diag`, from `fix/tk-42130c-no-notification`; not merged.
+- Details and proofs: `branding.md`, section "Setup wizard: colors and diagnostics".
+- Patch mechanism for other tickets: `remove_diagnostics` / `restore_diagnostics` in `scripts/lib.sh`.
+- Unverified: ROM build and first boot on the console.

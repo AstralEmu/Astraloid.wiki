@@ -127,3 +127,35 @@ Not verified: the look on a console.
   so a target without `<overlayable>` needs the overlay to be preinstalled and static; this is the same assumption as
   `AstraloidDefaultsOverlay`. Check `cmd overlay list` on the first build.
 - Wording in locales other than the default (see above).
+
+
+## Setup wizard: colors and diagnostics (2026-12-11, tk-2fa174, tk-75b71c)
+
+This section supersedes "the button colors" and the diagnostic data page open point of
+"First-boot setup wizard" above.
+
+### Why the wizard kept the stock colors (build cf640f2)
+
+The overlay was built and carried its five colors, but the wizard does not draw with them. Its theme is
+`SudThemeGlifExpressive.DayNight`, whose parent is `Theme.Material3.DynamicColors`: `colorPrimary` is
+`@color/m3_sys_color_dynamic_light_primary`, which points at `@android:color/system_primary_light`.
+In the built `LineageSetupWizard.apk` no style and no XML file references `materialColorPrimary`,
+`materialColorOnPrimary` or `setup_compat_footer_primary_button_*`; only `finish_swipe_arrow` was used.
+
+`scripts/wizard-colors.py generate overlay/branding/setupwizard/res` now writes a replacement for every
+accent color of the app that follows the system palette (midnight blue primary, logo yellow secondary and
+tertiary). `scripts/check-product.sh` runs `wizard-colors.py check` on the built APKs and fails when one
+is left, so an upstream change cannot silently bring the stock colors back. Surfaces and neutral colors
+still follow the system palette.
+
+### Diagnostics step
+
+`remove_diagnostics` (`scripts/lib.sh`) applies `overlay/branding/diagnostics/*.patch` before the build;
+the sync restores the upstream files first, and a patch that no longer applies stops the build.
+
+- `lineage_settings` leaves both wizard scripts: the page is never shown. It also carried the
+  navigation keys switch, which only appears on hardware that can disable physical keys.
+- The wizard writes `STATS_COLLECTION=0`.
+- `vendor/lineage` set `def_stats_collection` to true; it is false now.
+
+Not verified: Soong build (including the patched Kotlin) and rendering on a console.
