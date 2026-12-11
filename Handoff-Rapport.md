@@ -28,3 +28,14 @@ Reviewed-through: none (no prompt ledger: the repository is in no handoff group;
 - Work was stacked on `fix/L26-sync-retry` and never merged into `flow`, which did not exist.
 - Upstream app versions were pinned by hand, against the rolling release rule.
 - Handoff pages were not written during the work.
+
+## Night of 2026-12-11
+| Demand | State | Proof |
+| --- | --- | --- |
+| A complete ROM for the morning, with every validated fix | IN-PROGRESS | local build in `Astraloid-build`, see [[Handoff-Current-State]] |
+| CI usable on the branch (tests, lint, gate) | DONE-PROVEN | `tk` run 48673144356: rules, lint, test, audit, e2e green |
+| Docs as a wiki symlink, CI cloning the wiki | DONE-PROVEN | `64e538b`, `scripts/lib.sh:docs_mount_args`, every job in `.github/workflows/tk.yml` |
+| Obtainium list filled by an app, not root | DONE-UNVERIFIED | `7c93b9f` restored `overlay/apps/importer`; nothing run on the console |
+| Remap keeps the other controls and the per-game profile | DONE-UNVERIFIED | `479551a`; needs a new image and the console |
+| Rolling release | OPEN | tk-3efbeb, worker started |
+| Top screen primary | BLOCKED | tk-33569a, owner answer recorded as needed |

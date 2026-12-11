@@ -26,3 +26,10 @@
 
 ## Not done
 - OTA updates (tk-6199d3), rolling release (tk-3efbeb), repo alignment (tk-59d5b3).
+
+## Night of 2026-12-11 (autonomous)
+
+- Local ROM build on the owner PC: worktree `/home/gabriel/GIT/Ethiquema/Astraloid-build`, detached at the tip of `fix/L26-sync-retry`, `./astraloid all` with `ASTRALOID_HOME=$HOME/.cache/astraloid`; log under the session tasks dir. It includes the keyboard fix, the Obtainium app list, the remap fix, the local-sync-lock cleanup and the docs mount.
+- The self-hosted GitHub runner stopped picking jobs (a `rom` job stayed queued with no container and no Runner.Listener process on this host); the owner authorised building on this PC instead.
+- CI on this branch (`tk` workflow, GitHub-hosted): the five gate jobs (rules, lint, test, audit, e2e) are green. The `auto-merge` job failed because the tool matched its own check-run name against one fixed template string; fixed in `.tk/bin/tk` by a name prefix. Whether the job token may open a pull request on this public repository is not yet observed.
+- `docs/` is a symlink to `../Astraloid.wiki`; the build container gets a second mount for it (`docs_mount_args` in `scripts/lib.sh`), and every workflow job clones the wiki before running.
