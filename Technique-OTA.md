@@ -29,3 +29,9 @@ the agent (owner decision, 2026-12-10).
 - Who can publish a release (the owner holds the keys).
 
 These are tracked in tk-6199d3; this page is updated with the implementation.
+
+## Update 2026-12-11 (tk-6199d3): implemented, no release published
+
+This section replaces the status and the open points above.
+
+- **Keys**: 

@@ -50,3 +50,9 @@ Verified by `tests/release/test.sh`: split, reassemble and `cmp`, a corrupted pa
 forged whole-file list, a bad source checksum, the part size bound. Not verified: a real run of the
 `release` job (disabled, and no CI ROM run is allowed from this change), and an upload of a real
 multi-GiB asset.
+
+## Update 2026-12-11 (tk-6199d3)
+
+The two open decisions above are settled: release signing keys and an update feed on GitHub Pages,
+see [[Technique-OTA]]. A ROM zip built on 2026-12-11 measured 1318 MiB, below the part size, so it
+is published whole; the Updater cannot download parts.
