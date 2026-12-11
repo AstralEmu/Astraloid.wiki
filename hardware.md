@@ -171,7 +171,7 @@ panel dark, and the framework could re-apply brightness at any time.
 
 The policy directory is already exported by
 `overlay/BoardConfigExtra.mk` (`SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/extra/sepolicy`).
-The new files are picked up from there.
+The new files are picked up from there. The vendor half lives in `overlay/sepolicy/vendor`, exported by `BOARD_VENDOR_SEPOLICY_DIRS += vendor/extra/sepolicy/vendor` in the same file, because `vendor_sysfs_graphics` is a vendor-private type.
 
 The product fragment is `overlay/hardware/product.mk`. As required by the
 overlay layout, `overlay/product.mk` is not edited here; it must gain exactly:
