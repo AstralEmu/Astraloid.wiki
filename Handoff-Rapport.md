@@ -45,3 +45,11 @@ Reviewed-through: none (no prompt ledger: the repository is in no handoff group;
 | Demand | State | Proof |
 | --- | --- | --- |
 | D11 rolling release for the preinstalled apps | FIX-TO-REVIEW | branch `fix/tk-3efbeb-rolling-release`; `overlay/apps/apps.sources`, `resolve-apps.sh`, `fetch-apps.sh`; `bash tests/apps/test.sh`, `bash tests/test.sh` |
+
+## 2026-12-11 02:25Z - OTA feed, held
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| D12 OTA from GitHub releases and Pages | BLOCKED | planner hold on tk-6199d3 (owner decision: signing keys); local branch `fix/tk-6199d3-ota-feed` (`85c441a`, `a523322`), not pushed; `bash tests/ota/test.sh` -> "ota tests passed"; no release run, Pages not enabled, publication step never exercised |
+
+Deformation: the feed was written before the hold was read, and the local `fix/L26-sync-retry` was fast-forwarded by one commit (`85c441a`, not pushed to origin).
