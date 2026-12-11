@@ -59,3 +59,13 @@ Deformation: the feed was written before the hold was read, and the local `fix/L
 - Local build of `cf640f2` completed; `scripts/check-product.sh` passed. Copy: `$HOME/thor-astraloid-cf640f2/` (zip, five images, `SHA256SUMS`).
 - The unattended install did not happen: `adb reboot sideload-auto-reboot` left the console in recovery with adb unauthorized, so nothing was written. A person has to act on the console.
 - `fix/L26-sync-retry` and `flow` are at `cf640f2`.
+
+## 2026-12-11 09:35Z - first boot reports
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Assistant must not open by itself on the lock screen | DONE-PROVEN on the console (module pushed) | `195666b`, 3 sleep/wake replays, 0 window |
+| Reproduce the Magisk module | IN-PROGRESS | parity audit, tk-e8ebce: UI sections and several services missing |
+| Assistant front as the original | OPEN | tk-617240, removed sections identified |
+| Release signing keys at the default location | DONE-PROVEN | `~/.android-certs`; not yet used by the build |
+| Wallpaper, Obtainium, wizard (two), recovery, primary screen, long press | OPEN | tk-ea77a6, tk-68aa8f, tk-75b71c, tk-2fa174, tk-d10400, tk-33569a, tk-f22347 |
