@@ -104,3 +104,8 @@ Everything below was measured on the console with `dumpsys`, `logcat` and
   with the host `g++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only`.
 - Unverified: no ROM build and no boot; the SELinux policy was not compiled and
   the WebView renderer was not observed with the new label.
+
+## 2026-12-11 02:42Z - state while the ROM builds
+
+- The WebView UID fix above is now merged into `fix/L26-sync-retry` (`18f7d8e`), replacing "not merged".
+- Local build `bdvt2v047` of `18f7d8e` at `[10% 11085/106442]`, no `FAILED` line. tk-d67422 and tk-59d5b3 wait for it.
