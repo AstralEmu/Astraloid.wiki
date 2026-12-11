@@ -47,3 +47,29 @@
   resolver run against the GitHub API is recorded in the ticket.
 - Still not done: a full ROM build with the resolver, OTA (tk-6199d3), repo
   alignment (tk-59d5b3).
+
+## 2026-12-11 01:35Z - the WebView cause is proven (tk-d67422)
+
+Everything below was measured on the console with `dumpsys`, `logcat` and
+`packages.list`; the source side is the synced tree. Nothing was flashed for it.
+
+- The app cannot host a WebView at the system uid:
+  `frameworks/base/core/java/android/webkit/WebViewFactory.java:342-347` throws
+  for the ROOT, SYSTEM, PHONE, NFC and BLUETOOTH app ids, and the manifest
+  declares `android:sharedUserId="android.uid.system"`. The ROM build therefore
+  reproduced the original crash.
+- At a normal uid the renderer still dies when the data dir is labelled
+  `system_app_data_file`: `avc: denied { read write } comm="Chrome_ChildIOT"
+  scontext=u:r:isolated_app tcontext=u:object_r:system_app_data_file`, and
+  `/system/etc/selinux/plat_sepolicy.cil` neverallows
+  `isolated_app_all system_app_data_file`. `org.lineageos.jelly`, whose data
+  dir is `app_data_file`, keeps its renderer alive on the same console.
+- The design: one package, normal app uid, hardware access through a dedicated
+  supplementary GID. Work in progress on `fix/tk-d67422-webview-uid`.
+- Console checks that came with it: `readlink -f` gives
+  `/sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight`
+  (the `drm/card0/panelN-backlight` path of `overlay/sepolicy/genfs_contexts`
+  does not exist), the backlight and LED attributes are 0644/0660
+  `system:system`, `pwm1` is still `root:root`, and
+  `init.svc.thor-hardware-permissions` is `stopped` while the audit log shows
+  `avc: denied { read } comm="thor-hardware-p" name="hwmon"`.
