@@ -78,3 +78,11 @@ Deformation: the feed was written before the hold was read, and the local `fix/L
 | Adapt the module, do not reinvent it | IN-PROGRESS | rule added to [[Handoff-Decisions]] |
 
 Deviation: a persistent-app rewrite was started before comparing with the module; discarded, never committed.
+
+## 2026-12-11 - Obtainium list at first boot (tk-68aa8f)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| List filled with no manual start, no launcher icon (D8) | FIX-TO-REVIEW, not run on the console | `fix/tk-68aa8f-obtainium-first-boot`, [[apps]] |
+| Obtainium opens at the end of the setup wizard (D14) | FIX-TO-REVIEW, not run on the console | `overlay/apps/setupwizard.patch` |
+| Remove the unshipped helper app files | OPEN, owner order needed | guards refuse deleting a test and files by shell |

@@ -223,3 +223,54 @@ Current guarantees:
 
 Still not verified: no full ROM build ran with the new resolution, and the
 emulation pack import has not been exercised on the device.
+
+
+## Boot script instead of the helper app (2026-12-11, tk-68aa8f)
+
+This section supersedes "Filling the Obtainium list". `AstraloidAppList` is no
+longer shipped (both its modules are `enabled: false`; the files stay until the
+owner orders them removed). The list is filled as the old module did it
+(`customize.sh`, "OBTAINIUM PACK"): one JSON per app in Obtainium's `app_data`,
+with no confirmation, no notification and no launcher icon.
+
+1. `fetch-apps.sh` runs `scripts/split-pack.py`: one `<id>.json` per entry of the
+   pack, installed in `/product/etc/obtainium/apps/`.
+2. `astraloid-applist` (`overlay/apps/applist`) starts once boot is completed and
+   the user storage unlocked. It copies each file once into
+   `/data/media/0/Android/data/dev.imranr.obtainium/files/app_data/` and records
+   it in `.astraloid-seeded`: an edited or removed app stays as the user left it,
+   apps added by a newer ROM arrive with it.
+3. `overlay/apps/setupwizard.patch` opens Obtainium when the first-boot wizard
+   ends.
+
+Privileges, all of them:
+
+| Grant | Why |
+| --- | --- |
+| user and group `media_rw` | owner of internal storage |
+| group `ext_data_rw` | group of `Android/data` |
+| group `package_info` | read `/data/system/packages.list` for Obtainium's UID |
+| capability `CHOWN` (DAC and SELinux) | hand the created entries to that UID |
+| SELinux `astraloid_applist`: `shell_exec`, `toolbox_exec` execute | run the script and its commands |
+| `system_file` read | the entries under `/product/etc` |
+| `system_data_file` search, `packages_list_file` read | reach `packages.list` |
+| `media_rw_data_file` create and write | the list itself; this type covers all of internal storage, the policy cannot narrow it to one app |
+
+Not ported from the module:
+
+- The preferences (`service.sh:8-36`: categories colours, grouping, update
+  interval, welcome screen skipped). They live in Obtainium's private data, and
+  the platform neverallows forbid any such domain to create files there
+  (`system/sepolicy/private/domain.te`; `checkpolicy` rejects
+  `allow astraloid_applist app_data_file:dir create`). Obtainium shows its own
+  first-run screens and asks for its own notification permission
+  (`lib/main.dart`).
+- `installMethod=root`: the ROM has no Magisk.
+- The daily pack download (`service.sh`, "OBTAINIUM PACK AUTO-UPDATE"): it only
+  wrote a file to `/sdcard` and removed it a minute later.
+
+Verified on the host: `tests/apps/test.sh` runs the script on a fake storage;
+`checkpolicy` of the tree accepts the domain with the neverallows on;
+`host_init_verifier` accepts the rc file; the wizard patch applies on the synced
+sources after the diagnostics patch. Not verified: ROM build, service start, SELinux
+denials, the list on the console, Obtainium on top after the wizard.
