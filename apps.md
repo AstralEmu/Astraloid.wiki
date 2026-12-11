@@ -274,3 +274,56 @@ Verified on the host: `tests/apps/test.sh` runs the script on a fake storage;
 `host_init_verifier` accepts the rc file; the wizard patch applies on the synced
 sources after the diagnostics patch. Not verified: ROM build, service start, SELinux
 denials, the list on the console, Obtainium on top after the wizard.
+
+## First run of Obtainium: popups, installer identity, Argosy (2026-12-11, tk-b4a0ab)
+
+Obtainium v1.7.5 sources, popups at the first start:
+
+| Popup | Source | Result |
+| --- | --- | --- |
+| Notification permission | `lib/main.dart` `_handleFirstRun`: `Permission.notification.request()` | ported: `overlay/apps/default-permissions-obtainium.xml` grants `POST_NOTIFICATIONS` (revocable); a granted request shows no dialog |
+| Welcome | `lib/pages/home.dart` `showWelcomeDialogs`: `sp.welcomeShown` | blocked |
+| Google verification note | same function: `sp.googleVerificationWarningShown` | blocked |
+
+Blocked: both flags, and the rest of the module's preferences (`service.sh:8-36`:
+`flutter.welcomeShown`, `googleVerificationWarningShown`, `categories`, `groupBy`,
+`updateInterval`...), live in `shared_prefs/FlutterSharedPreferences.xml`, a private
+`app_data_file`. `system/sepolicy/private/domain.te`: the `open` neverallow at
+1861-1872 and the `create` neverallow at 1874-1883 exempt only `appdomain`, `artd`,
+`installd`, `app_zygote` and `rs` (the dir neverallow at 1805-1830 adds `system_server`,
+`zygote`, `runas`, `adbd`, `profman`); no init-started script domain qualifies, and an
+`appdomain` cannot open another app's files. Obtainium reads no setting from files
+(`apps_provider_import_export.dart:258-260`, `import`, only behind the import dialog;
+`home.dart` `interpretLink` asks a confirmation first). The only remaining ways are to
+patch and re-sign the upstream APK (loses the upstream signature and Obtainium's
+self-update) or to add a root, both outside the established design.
+
+Installer identity (`rootPretendToBeGooglePlay`, `installMethod=root`): blocked. In
+v1.7.5 the key `rootPretendToBeGooglePlay` no longer exists; the identity comes from the
+per-app `shizukuPretendToBeGooglePlay` or the global one
+(`lib/providers/apps_provider_install.dart:1644-1646`,
+`lib/installers/installer.dart:5-24`), and is passed only to the root installer
+(`root_installer.dart:79-86`, `pm install -i`) and the Shizuku installer
+(`shizuku_installer.dart:83-107`). `stock_installer.dart` `installApk` ignores it, so with
+the default `system` method (the only one a ROM without root or Shizuku offers) Obtainium
+is the installer of record.
+
+Argosy Launcher (RomM): `apps.sources` declares `rommapp/argosy-launcher`.
+`resolve-apps.sh` reads its latest release, requires the digest the API publishes (or a
+checksum asset) and records tag, asset, digest and URL in `resolved.pin`; `fetch-apps.sh`
+then writes `apps/com.nendo.argosy.json` with `scripts/list-entry.py`, replacing the pack's
+entry (stable releases only, no version written). Nothing of Argosy is downloaded or shipped:
+Obtainium fetches and verifies the APK on the device.
+
+Verified on the host: `tests/apps/test.sh` (resolution with a stub, entry listed),
+`tests/python/test_list_entry.py`. Not verified: ROM build, the popups on the console.
+
+Correction of the section above: the directory neverallow that also exempts `system_server`,
+`zygote`, `runas`, `adbd` and `profman` ends at `domain.te:1806` (not 1805-1830); none of
+those opens files, the file neverallow at 1861-1872 does not list them.
+
+List empty on ed957f7 (tk-b4a0ab, cause not proven, no console): `astraloid-applist.sh` failed for good
+when `Android/data` was absent at the trigger; vold creates it at the emulated volume mount
+(`system/vold/model/EmulatedVolume.cpp:439`), not ordered with `boot_completed` + `ce_available`, and a
+oneshot service is not retried. The script now waits for it (`APPLIST_WAIT`, default 120 s); the test
+stubs `sleep`. Unverified on device.
