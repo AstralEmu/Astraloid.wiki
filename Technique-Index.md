@@ -34,6 +34,7 @@ the same page.
 | [[Technique-OTA]] | Over-the-air updates (open) |
 | [[Technique-Rules]] | The code-law rulebook applied to the repository |
 | [[compile-audit]] | Compile audit of the overlay against the synced tree |
+| [[Technique-Displays]] | The two panels, the focus and the secondary launcher |
 
 ## Project memory
 
