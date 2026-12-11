@@ -119,3 +119,9 @@ with `AID "astraloid_hw" must be prefixed with a partition name`
 `/system_ext/etc/group`, which bionic reads for names prefixed `system_ext_`
 (`bionic/libc/bionic/grp_pwd.cpp`) and every domain may read (`system/sepolicy/private/domain.te:153`).
 `tests/assistant/test.sh` checks the prefix and the range.
+
+## 2026-12-11 06:55Z - ROM cf640f2 built, not installed
+
+- Local build of `cf640f2` completed; `scripts/check-product.sh` passed. Copy: `$HOME/thor-astraloid-cf640f2/` (zip, five images, `SHA256SUMS`).
+- The unattended install did not happen: `adb reboot sideload-auto-reboot` left the console in recovery with adb unauthorized, so nothing was written. A person has to act on the console.
+- `fix/L26-sync-retry` and `flow` are at `cf640f2`.

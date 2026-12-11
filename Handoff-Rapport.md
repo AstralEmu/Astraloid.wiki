@@ -53,3 +53,9 @@ Reviewed-through: none (no prompt ledger: the repository is in no handoff group;
 | D12 OTA from GitHub releases and Pages | BLOCKED | planner hold on tk-6199d3 (owner decision: signing keys); local branch `fix/tk-6199d3-ota-feed` (`85c441a`, `a523322`), not pushed; `bash tests/ota/test.sh` -> "ota tests passed"; no release run, Pages not enabled, publication step never exercised |
 
 Deformation: the feed was written before the hold was read, and the local `fix/L26-sync-retry` was fast-forwarded by one commit (`85c441a`, not pushed to origin).
+
+## 2026-12-11 06:55Z - ROM cf640f2 built, not installed
+
+- Local build of `cf640f2` completed; `scripts/check-product.sh` passed. Copy: `$HOME/thor-astraloid-cf640f2/` (zip, five images, `SHA256SUMS`).
+- The unattended install did not happen: `adb reboot sideload-auto-reboot` left the console in recovery with adb unauthorized, so nothing was written. A person has to act on the console.
+- `fix/L26-sync-retry` and `flow` are at `cf640f2`.
