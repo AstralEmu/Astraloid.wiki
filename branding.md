@@ -205,3 +205,16 @@ This section supersedes "Why the wizard kept the stock colors" and the generated
 
 Verified on the build output of this tree (`out/`, `LineageSetupWizard.apk` + aapt2 of the tree): overlay compiled and linked with aapt2 against `framework-res.apk` (the `@*android:color/system_*_dark` references link); `wizard-colors.py check` on it: 578 follow the wallpaper, 2 fixed ones replaced; the previous overlay (cf640f2 generation) fails the same check on frozen wallpaper colours and on `lineage_accent`; `wizard-colors.py audit` on `packages/apps/SetupWizard`: 81 fixed colours, all replaced. Not verified: Soong build of the new overlay, rendering on a console, light and dark behaviour of the footer buttons at runtime.
 
+## Boot animation update (tk-8e038a)
+
+Supersedes the figures of the "Boot animation" section above (1080 x 1080, 330 frames, about 33 MiB). The owner's new
+`overlay/branding/bootanimation.zip` read from the file itself: `desc.txt` is `1920 1080 30` then `p 0 0 part0`; one part
+`part0` of 225 PNG frames (`0000` to `0224`), each 1920 x 1080, so 7.5 s per loop; 227 zip entries (desc.txt, the `part0/`
+directory entry, 225 frames), all stored (not compressed); 41.5 MiB on disk (43,529,256 bytes of content). SHA-256
+`5ecc8ea579d49b966824b75b39d7bb651f06b6d4df7ac48280b3ca2f646e67ad`. The commit adds 41 MB to the repository history.
+
+`desc.txt` passes the grammar checked by `tests/branding/test.sh`. The top panel (Display 0) is 1920 x 1080, the size of
+the animation. The bottom panel is 1240 x 1080 (see Technique-Displays): the Android player draws frames centred without
+rescaling, so the sides are cropped there. Not verified: rendering on both panels (needs a device); the no-rescale
+behaviour is from the player's design, not observed.
+
