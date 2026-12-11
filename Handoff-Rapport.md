@@ -86,3 +86,16 @@ Deviation: a persistent-app rewrite was started before comparing with the module
 | List filled with no manual start, no launcher icon (D8) | FIX-TO-REVIEW, not run on the console | `fix/tk-68aa8f-obtainium-first-boot`, [[apps]] |
 | Obtainium opens at the end of the setup wizard (D14) | FIX-TO-REVIEW, not run on the console | `overlay/apps/setupwizard.patch` |
 | Remove the unshipped helper app files | OPEN, owner order needed | guards refuse deleting a test and files by shell |
+
+## 2026-12-11 14:13Z - assistant controls (tk-e4c55a)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Assistant must not crash | DONE-PROVEN on the console | reboot after deploy, no thor.assistant crash since |
+| Brightness of both panels | DONE-PROVEN on the console (module pushed) | panel0 645, panel1 41 after setting 40 and 10 |
+| Current application, volume, refresh rate, theme, focus lock | values read back on the console, visible effect not observed | ThorBridge round trip |
+| LEDs, trigger mode, fan, GPU gauge, FPS | OPEN: need a new ROM (policy and boot helper) | MLS query write=0 with categories; policy of cf640f2 has no thor_gpu_reader |
+| Obtainium (tk-68aa8f) | IN-PROGRESS | agent running |
+| Signed OTA (tk-6199d3) | DONE-UNVERIFIED, branch not merged | 9c2b55f |
+| Long press screen menu (tk-f22347) | DONE-UNVERIFIED, branch not merged | 5524e22 |
+
