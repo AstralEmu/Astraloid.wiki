@@ -69,3 +69,12 @@ Deformation: the feed was written before the hold was read, and the local `fix/L
 | Assistant front as the original | OPEN | tk-617240, removed sections identified |
 | Release signing keys at the default location | DONE-PROVEN | `~/.android-certs`; not yet used by the build |
 | Wallpaper, Obtainium, wizard (two), recovery, primary screen, long press | OPEN | tk-ea77a6, tk-68aa8f, tk-75b71c, tk-2fa174, tk-d10400, tk-33569a, tk-f22347 |
+
+## 2026-12-11 12:08Z - notification
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| No permanent Thor Assistant notification | DONE-PROVEN on the console (permission revoked), fix pushed | `fix/tk-42130c-no-notification`; pm revoke -> 0 NotificationRecord, service running |
+| Adapt the module, do not reinvent it | IN-PROGRESS | rule added to [[Handoff-Decisions]] |
+
+Deviation: a persistent-app rewrite was started before comparing with the module; discarded, never committed.

@@ -36,3 +36,5 @@
 | 2026-12-11 | Repository alignment is total, with no exception, and is not asked about again. | Owner demand. |
 | 2026-12-11 | GitHub Pages uses the GitHub Actions source. | Enabled by the owner. |
 | 2026-12-11 | The agent may create the release signing keys, at the default location (`~/.android-certs`). Supersedes the 2026-12-10 row "no secret is created by the agent". | The owner wants to find them easily. |
+| 2026-12-11 | The Magisk module is the established design: adapt it, never reinvent it. For every bug, compare with the module first and remove the port's divergence. | Owner order after a service rewrite where one added permission was the cause (tk-42130c). |
+| 2026-12-11 | No notification appears in the shade for a background service of the ROM. | Owner order, stated several times. |
