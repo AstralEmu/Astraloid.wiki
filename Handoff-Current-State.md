@@ -109,3 +109,13 @@ Everything below was measured on the console with `dumpsys`, `logcat` and
 
 - The WebView UID fix above is now merged into `fix/L26-sync-retry` (`18f7d8e`), replacing "not merged".
 - Local build `bdvt2v047` of `18f7d8e` at `[10% 11085/106442]`, no `FAILED` line. tk-d67422 and tk-59d5b3 wait for it.
+
+## 2026-12-11 05:40Z - the hardware group is `system_ext_astraloid_hw` (7500)
+
+Supersedes `astraloid_hw` / AID 2999 wherever it appears above. The build of `18f7d8e` stopped
+with `AID "astraloid_hw" must be prefixed with a partition name`
+(`build/make/tools/fs_config/fs_config_generator.py:611-625`). The AID is now
+`[AID_SYSTEM_EXT_ASTRALOID_HW]`, value 7500 (system_ext range 7500-7999), generated into
+`/system_ext/etc/group`, which bionic reads for names prefixed `system_ext_`
+(`bionic/libc/bionic/grp_pwd.cpp`) and every domain may read (`system/sepolicy/private/domain.te:153`).
+`tests/assistant/test.sh` checks the prefix and the range.
