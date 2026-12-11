@@ -127,3 +127,24 @@ pin. It resolves the latest upstream release, derives the asset for
 `TARGET_CPU_ABI`, verifies the digest the release publishes (or a checksum file
 of the release), and writes `resolved.pin`. The fetch runs after `breakfast`,
 because the ABI is only known then; `APPS_PIN` reuses a resolved pin offline.
+
+## Update 2026-12-11 (tk-61cbb6): cleanup after a merge into flow
+
+A branch merged into `flow` is deleted automatically, so branches and worktrees do not pile up.
+
+- Remote: `.github/workflows/cleanup.yml` runs on every push to `flow` (never `pull_request`), with
+  `contents: write` for that one job only. It runs `scripts/prune-merged.sh --apply --remote origin`,
+  which deletes the remote branches named `<kind>/<ticket>-<slug>` whose tip is an ancestor of
+  `origin/flow`. `flow`, `develop` and `main` are never deleted.
+- Local: `scripts/prune-merged.sh` is a dry run that prints one line per decision;
+  `scripts/prune-merged.sh --apply` acts. It deletes a local branch and its linked worktree only when
+  the branch tip is an ancestor of `origin/flow`. It keeps the current branch, the protected names, any
+  unmerged branch, a locked or detached worktree and any worktree with uncommitted or untracked files.
+  Run `git fetch` first so `origin/flow` is current.
+- Settings: `PRUNE_BASE` (default `origin/flow`), `PRUNE_PROTECTED` (default `flow develop main`),
+  `PRUNE_REMOTE_PATTERN`.
+- Limit: a branch created from `flow` that has no commit of its own is an ancestor of `flow` and counts as
+  merged; commit before pushing, or the remote copy is deleted by the next push to `flow`.
+- Tested by `tests/prune/test.sh` on a throwaway repository and a bare remote: merged branch deleted,
+  unmerged kept, dirty worktree kept, protected names kept, dry run deletes nothing. The workflow itself
+  has not run yet.
