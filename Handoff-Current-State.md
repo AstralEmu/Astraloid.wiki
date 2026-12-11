@@ -125,3 +125,9 @@ with `AID "astraloid_hw" must be prefixed with a partition name`
 - Local build of `cf640f2` completed; `scripts/check-product.sh` passed. Copy: `$HOME/thor-astraloid-cf640f2/` (zip, five images, `SHA256SUMS`).
 - The unattended install did not happen: `adb reboot sideload-auto-reboot` left the console in recovery with adb unauthorized, so nothing was written. A person has to act on the console.
 - `fix/L26-sync-retry` and `flow` are at `cf640f2`.
+
+## 2026-12-11 08:40Z - console restored from `thor-backup-ready`
+
+- The owner reported a broken recovery after the unattended `adb reboot sideload-auto-reboot` and put the console in emergency mode.
+- `$HOME/thor-backup-ready/restore.sh`: 125 partitions flashed, exit 0; `userdata` and `secdata` untouched. This is the first real run of a full restore. Boot not verified yet.
+- Cause of the broken recovery not established. Do not use `sideload-auto-reboot` again before it is.
