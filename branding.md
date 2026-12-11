@@ -159,3 +159,9 @@ the sync restores the upstream files first, and a patch that no longer applies s
 - `vendor/lineage` set `def_stats_collection` to true; it is false now.
 
 Not verified: Soong build (including the patched Kotlin) and rendering on a console.
+
+### Wallpaper offset on the bottom screen
+
+`patch_wallpaper_offset` (`scripts/lib.sh`) applies `overlay/branding/framework/wallpaper-offset.patch` before the build; the sync restores the upstream file first, and a patch that no longer applies stops the build. `WallpaperController.updateWallpaperOffset` (`frameworks/base/services/core/java/com/android/server/wm/WallpaperController.java:340-345`) defaulted the horizontal offset to the left edge (`mWallpaperX=0.0` on display 1); the default is now 0.5 on every display that is not the default one.
+
+Verified: `git apply --check` on the synced tree, `tests/branding/test.sh`. Not verified: Soong build and the centring on a console.
