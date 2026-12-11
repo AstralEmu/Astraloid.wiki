@@ -119,3 +119,11 @@ disable.
   but a new binary or a new path still needs a matching policy; validating it
   needs an enforcing build (the ticket note keeps `setenforce 0` for function
   only).
+
+## Update 2026-12-11 (tk-3efbeb)
+
+`overlay/apps/fetch-apps.sh` no longer verifies a SHA-256 read from a committed
+pin. It resolves the latest upstream release, derives the asset for
+`TARGET_CPU_ABI`, verifies the digest the release publishes (or a checksum file
+of the release), and writes `resolved.pin`. The fetch runs after `breakfast`,
+because the ABI is only known then; `APPS_PIN` reuses a resolved pin offline.

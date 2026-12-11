@@ -1,3 +1,9 @@
+> **Superseded content (2026-12-11, tk-3efbeb):** the sections below describe the
+> hand-pinned state of the overlay before the rolling release change. Every
+> version, asset name, size and hash they mention is historical; the build now
+> resolves the latest upstream release and verifies the published digest. See
+> "Rolling resolution" at the end of this page for the current behaviour.
+
 # Preinstalled apps (L21)
 
 This overlay adds one upstream application to the product: Obtainium v1.7.5.
@@ -155,3 +161,65 @@ logic test uses real `sha256sum`.
   upstream tag and installs the license text.
 - The APK ABI is `arm64-v8a`, matching the Thor target; no other ABI is
   fetched.
+
+## Rolling resolution (2026-12-11, tk-3efbeb)
+
+This section supersedes the hand pins above. Nothing in the repository names an
+upstream version, an asset or a checksum. `overlay/apps/apps.sources` declares,
+for each app, the GitHub repository, an asset-name pattern (`{tag}`, `{abi}`)
+and the path of its license file. `overlay/apps/resolve-apps.sh` asks the GitHub
+releases API for the latest release of each repository, derives the asset name,
+and writes `resolved.pin`.
+
+- **Digest.** When the release API publishes a `sha256:` digest for the asset,
+  that digest is the expected SHA-256.
+- **Checksum file.** When the release publishes no digest, the resolver looks
+  for a checksum file of the same release (`<asset>.sha256`, `SHA256SUMS`,
+  `<asset>.sha256sum`), downloads it and requires a 64-hex value, with the asset
+  name when the file carries one.
+- **No digest and no checksum file.** The resolver fails with the exact error;
+  it never trusts a download blindly. The owner decides whether that release
+  may be used.
+- **License.** GitHub publishes no SHA-256 for repository files. The resolver
+  reads the license through the contents API at the resolved tag, recomputes
+  the git blob SHA-1 and compares it with the published `sha`, then records the
+  SHA-256 of the same bytes in `resolved.pin`. `fetch-apps.sh` verifies that
+  SHA-256 after downloading the raw file.
+- **Build log.** Every resolved version and digest is printed, and the pin is
+  written beside the downloads. With `APPS_PIN=/path/to/resolved.pin`, a later
+  build skips the API and reuses the pin; without network and without
+  `APPS_PIN`, the fetch fails loud with the curl or API error and points at
+  `APPS_PIN`. The pin is build output and is never committed.
+
+The ABI is an input of the build, never a name written in the repository:
+`scripts/in-container.sh` reads `TARGET_CPU_ABI` after `breakfast`, exports it
+as `APPS_ABI`, and the asset pattern selects the matching Obtainium APK. The
+fetch runs there, after `apply_overlay` and `breakfast`:
+
+    bash /astraloid/overlay/apps/fetch-apps.sh /tree/vendor/extra/apps
+
+The product fragment is inherited with exactly:
+
+    $(call inherit-product, vendor/extra/apps/product.mk)
+
+The generated `resolved.pin` is installed as `/product/etc/obtainium/obtainium.pin`,
+the path the app list reads at runtime, so no runtime dependency on the host is
+added. The source offer template `obtainium-source-offer.txt.in` is filled from
+the same pin.
+
+Current guarantees:
+
+- No APK, license or pack is committed; a SHA-256 mismatch is fatal and a
+  download lands only after its hash matches.
+- The pack is Unlicense and remains redistributable; Obtainium is GPL-3.0 and
+  ships with its license and source offer.
+- Cocoon is still not bundled, for the license reason above.
+- Installer spoofing is still not reproduced: no `com.android.vending` installer
+  override and no `pm install` at runtime.
+- `tests/apps/test.sh` covers the resolver and the fetch with a stub `curl`:
+  nominal digest, ABI selection, missing ABI, checksum file, malformed and wrong
+  checksum, a release with no digest, a license blob mismatch, the `APPS_PIN`
+  offline path and idempotence.
+
+Still not verified: no full ROM build ran with the new resolution, and the
+emulation pack import has not been exercised on the device.

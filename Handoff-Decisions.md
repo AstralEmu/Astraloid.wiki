@@ -19,3 +19,9 @@
 - `tk align` writes `RULES.md` at the repository root and a hook refuses loose Markdown there.
 - The installed `tk.yml` uses GitHub-hosted runners; every job of this repository runs on the self-hosted runner.
 - This repository is in no handoff group, so no hook checks these pages.
+
+## Implementation rule added 2026-12-11 (tk-3efbeb)
+
+| Date | Rule | Why |
+| --- | --- | --- |
+| 2026-12-11 | A release that publishes neither a digest nor a checksum file fails the build; a license is verified against the GitHub contents API blob SHA-1 and its SHA-256 is recorded. | No artifact is trusted without verification, and GitHub publishes no SHA-256 for repository files. |

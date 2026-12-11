@@ -40,3 +40,28 @@ everywhere, never a hand-maintained version pin".
 A resolved version is never trusted blindly: every fetched artifact is checked
 against a hash and a mismatch fails the build. A rolling release moves the
 version resolution, not the verification.
+
+## Update 2026-12-11 (tk-3efbeb)
+
+The application half is implemented. `overlay/apps/apps.sources` declares only
+upstream repositories, asset-name patterns and license paths.
+`overlay/apps/resolve-apps.sh` resolves the latest release from the GitHub
+releases API, derives the asset for `TARGET_CPU_ABI`, verifies the published
+`sha256:` digest (or a checksum file of the release) and writes
+`resolved.pin`. `fetch-apps.sh` downloads and verifies every file, renders the
+source offer, and reuses `APPS_PIN` for an offline or reproducible build. The
+hand-written `obtainium.pin` is removed; the generated pin is installed as
+`/product/etc/obtainium/obtainium.pin`.
+
+What remains under the same rule, and the owner decisions it needs:
+
+- The container base `docker.io/library/ubuntu:24.04`, the NodeSource `node_22.x`
+  repository, the unversioned `repo` launcher and the GitHub action refs are
+  moving upstream lines, not exact pins. They are already resolved at build
+  time; whether any of them must be frozen for reproducibility is an owner
+  decision.
+- The CI Node version moved from an exact patch pin to the major line (`22`).
+- A release that publishes no digest and no checksum file now fails the build;
+  the owner decides, release by release, whether to trust such an asset.
+- GitHub publishes no SHA-256 for repository files, so a license is verified
+  against the contents API git blob SHA-1 and its SHA-256 is recorded.

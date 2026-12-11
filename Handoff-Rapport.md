@@ -39,3 +39,9 @@ Reviewed-through: none (no prompt ledger: the repository is in no handoff group;
 | Remap keeps the other controls and the per-game profile | DONE-UNVERIFIED | `479551a`; needs a new image and the console |
 | Rolling release | OPEN | tk-3efbeb, worker started |
 | Top screen primary | BLOCKED | tk-33569a, owner answer recorded as needed |
+
+## 2026-12-11 - rolling release (tk-3efbeb)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| D11 rolling release for the preinstalled apps | FIX-TO-REVIEW | branch `fix/tk-3efbeb-rolling-release`; `overlay/apps/apps.sources`, `resolve-apps.sh`, `fetch-apps.sh`; `bash tests/apps/test.sh`, `bash tests/test.sh` |

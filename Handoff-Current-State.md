@@ -33,3 +33,17 @@
 - The self-hosted GitHub runner stopped picking jobs (a `rom` job stayed queued with no container and no Runner.Listener process on this host); the owner authorised building on this PC instead.
 - CI on this branch (`tk` workflow, GitHub-hosted): the five gate jobs (rules, lint, test, audit, e2e) are green. The `auto-merge` job failed because the tool matched its own check-run name against one fixed template string; fixed in `.tk/bin/tk` by a name prefix. Whether the job token may open a pull request on this public repository is not yet observed.
 - `docs/` is a symlink to `../Astraloid.wiki`; the build container gets a second mount for it (`docs_mount_args` in `scripts/lib.sh`), and every workflow job clones the wiki before running.
+
+## 2026-12-11 - rolling release for the preinstalled apps (tk-3efbeb)
+
+- Branch `fix/tk-3efbeb-rolling-release`, from `origin/fix/L26-sync-retry`.
+- `overlay/apps/apps.sources` declares repositories and asset patterns only;
+  `resolve-apps.sh` resolves the latest release and its digest;
+  `fetch-apps.sh` verifies every download and renders the source offer.
+- `obtainium.pin` is removed. The generated `resolved.pin` is installed as
+  `/product/etc/obtainium/obtainium.pin`; the runtime path is unchanged.
+- The fetch runs after `breakfast` with `APPS_ABI=$(get_build_var TARGET_CPU_ABI)`.
+- Proof: `bash tests/apps/test.sh` and `bash tests/test.sh` green; a live
+  resolver run against the GitHub API is recorded in the ticket.
+- Still not done: a full ROM build with the resolver, OTA (tk-6199d3), repo
+  alignment (tk-59d5b3).
