@@ -35,3 +35,4 @@
 | 2026-12-11 | The LineageOS diagnostics step of the wizard is removed: off and never shown. | Owner demand. |
 | 2026-12-11 | Repository alignment is total, with no exception, and is not asked about again. | Owner demand. |
 | 2026-12-11 | GitHub Pages uses the GitHub Actions source. | Enabled by the owner. |
+| 2026-12-11 | The agent may create the release signing keys, at the default location (`~/.android-certs`). Supersedes the 2026-12-10 row "no secret is created by the agent". | The owner wants to find them easily. |
