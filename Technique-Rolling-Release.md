@@ -65,3 +65,8 @@ What remains under the same rule, and the owner decisions it needs:
   the owner decides, release by release, whether to trust such an asset.
 - GitHub publishes no SHA-256 for repository files, so a license is verified
   against the contents API git blob SHA-1 and its SHA-256 is recorded.
+
+## 2026-12-11 01:05Z - merged, CI green
+- `fix/tk-3efbeb-rolling-release` is merged into `fix/L26-sync-retry` (8f80915); tests and lint green.
+- The `tk` workflow on `bf80b8d` is green in every gate job; auto-merge is skipped as designed (`vars.TK_AUTO_MERGE` unset).
+- Local ROM build restarted at `bf80b8d` from `/home/gabriel/GIT/Ethiquema/Astraloid-build`.
