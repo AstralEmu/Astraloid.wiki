@@ -99,3 +99,14 @@ Deviation: a persistent-app rewrite was started before comparing with the module
 | Signed OTA (tk-6199d3) | DONE-UNVERIFIED, branch not merged | 9c2b55f |
 | Long press screen menu (tk-f22347) | DONE-UNVERIFIED, branch not merged | 5524e22 |
 
+## 2026-12-11 15:30Z - ROM 031949a built, not installed
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| LEDs, triggers, fan, GPU, FPS (tk-e4c55a) | DONE-UNVERIFIED, in the ROM | build completed, `check-product.sh` passed, vendor policy holds the two mlstrustedobject types |
+| Obtainium (tk-68aa8f), long press menu (tk-f22347) | DONE-UNVERIFIED, in the ROM | `flow` at `031949a`, CI success |
+| Signed OTA (tk-6199d3) | branch only | merging changes the signing keys: owner decision |
+
+Files: `$HOME/thor-astraloid-031949a/` (zip, five images, `SHA256SUMS`). Not installed: no unattended recovery reboot.
+
+
