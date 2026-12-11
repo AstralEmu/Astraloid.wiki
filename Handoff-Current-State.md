@@ -131,3 +131,10 @@ with `AID "astraloid_hw" must be prefixed with a partition name`
 - The owner reported a broken recovery after the unattended `adb reboot sideload-auto-reboot` and put the console in emergency mode.
 - `$HOME/thor-backup-ready/restore.sh`: 125 partitions flashed, exit 0; `userdata` and `secdata` untouched. This is the first real run of a full restore. Boot not verified yet.
 - Cause of the broken recovery not established. Do not use `sideload-auto-reboot` again before it is.
+
+## 2026-12-11 12:12Z - night run on the first-boot demands
+
+- Console runs the ROM of `cf640f2` plus a pushed ThorAssistant APK (popup fix) with `POST_NOTIFICATIONS` revoked by hand; adb is root.
+- Branches pushed, not merged into `flow`: `fix/tk-bfe1ef-dream-restore` (popup, `b537cec`), `fix/tk-42130c-no-notification` (base of the new work).
+- Wallpaper (tk-ea77a6): cause found in `WallpaperController.updateWallpaperOffset`, fix waits for the patch mechanism of tk-75b71c.
+- Recovery (tk-d10400): not reproduced; no unattended recovery reboot.
