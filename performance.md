@@ -66,6 +66,14 @@ on the kernel command line.
   (`vendor/.../bin/init.kernel.post_boot-kalama_3_2_1.sh:108`).
 - It runs as root because the nodes are owned by root, with an empty
   `capabilities` line: no Linux capability.
+  Update tk-aea9df: the service also has the supplementary group `system` (`group root system`).
+  The cpufreq `scaling_min_freq`/`scaling_max_freq` are `system:system` 664 and a root process
+  without `CAP_DAC_OVERRIDE` writes them only through that group (adb, ROM ed957f7: CapEff 0,
+  writes refused); kgsl and `msm_performance` stay root 644. `tests/performance/test.sh` checks
+  the group and the absence of any capability.
+- Boot trigger, open (tk-aea9df): on ROM ed957f7 `init.svc.astraloid-perfd` and
+  `init.svc.astraloid-swappiness` are absent although both start on
+  `init.svc.kernel-post-boot=stopped`; the cause is not known and needs the boot log.
 - It is a vendor binary with vendor policy
   (`overlay/sepolicy/vendor/`, added through `BOARD_VENDOR_SEPOLICY_DIRS`):
   `vendor_sysfs_kgsl` and `vendor_sysfs_msm_perf` are vendor types

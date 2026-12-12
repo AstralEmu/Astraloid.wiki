@@ -109,6 +109,12 @@ Deviation: a persistent-app rewrite was started before comparing with the module
 
 Files: `$HOME/thor-astraloid-031949a/` (zip, five images, `SHA256SUMS`). Not installed: no unattended recovery reboot.
 
+## 2026-12-12 - Shizuku preinstalled (tk-f9f972)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| D15 Shizuku integrated and active by default, without user setup (thedjchi fork) | DONE-UNVERIFIED | branch `fix/tk-f9f972-shizuku`; `overlay/apps/astraloid-shizuku.{rc,sh}`, default grant, Settings tile, launcher patch; live on the console with the same files installed by hand: init service running as `shell` after a cold boot, Obtainium `GRANTED_BY_DEFAULT`, binder reachable; no ROM build yet |
+
 
 
 ## 2026-12-12 - Shizuku fork phase 1 study (tk-f9f972)
