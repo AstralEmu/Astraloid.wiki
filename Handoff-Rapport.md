@@ -110,3 +110,10 @@ Deviation: a persistent-app rewrite was started before comparing with the module
 Files: `$HOME/thor-astraloid-031949a/` (zip, five images, `SHA256SUMS`). Not installed: no unattended recovery reboot.
 
 
+
+
+## 2026-12-12 - Shizuku fork phase 1 study (tk-f9f972)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Integrate the thedjchi/Shizuku fork so Obtainium installs as Google Play and updates silently | PHASE 1 STUDY DONE; the licence/rename question and the phase 2 design are open; no ROM code changed | branch `docs/tk-f9f972-shizuku-study`, [[apps]] section "Shizuku fork: phase 1 study, quoted evidence" |

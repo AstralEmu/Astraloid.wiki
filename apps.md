@@ -480,3 +480,208 @@ ShizukuSettings.java, .github/workflows/app.yml of https://github.com/thedjchi/S
   (imported at `:153-173`) avoids hard-coding a uid.
 - `BootCompleteReceiver` is declared `enabled="false"` (manifest line 220); the fork's own boot start is not active until the app enables it.
 - README of the fork: "I'm pausing maintenance for the time being". Latest release `v13.7.0-thedjchi`, single asset `shizuku-v13.7.0-thedjchi.apk`, digest `sha256:6ea6dee65d5ddc626b6b75b2c2f67f8cc547fa47d7b437e6892639c37eaffe43` (releases API).
+
+
+## Shizuku fork: phase 1 study, quoted evidence (2026-12-12, tk-f9f972)
+
+Study only: no file of the ROM repository changes in this section. Sources read on
+2026-12-12: the fork `https://github.com/thedjchi/Shizuku` at `master` (README, LICENSE,
+SECURITY.md, .gitmodules, settings.gradle, build.gradle, manager/build.gradle,
+manager/src/main/AndroidManifest.xml, the receivers, AdbStartWorker, AdbStarter, starter.cpp,
+ShizukuSettings, ShizukuConfigManager, ShizukuService, the API submodule), the releases API,
+the downloaded release APK, and the synced `lineage-24.0` tree at
+`$HOME/.cache/astraloid/tree`. **UNVERIFIED** marks analysis that no source or command proves.
+This section supersedes the earlier "Shizuku fork study" above where they differ; the three
+corrections are listed at its end.
+
+### 1. Licences - Apache-2.0 plus MIT, no NOTICE, ROM redistribution allowed with notices
+
+- Fork `README.md:123`: "All code files in this project are licensed under [Apache 2.0](LICENSE)".
+- Fork `LICENSE`: the stock Apache License 2.0 ("Apache License / Version 2.0, January 2004 /
+  http://www.apache.org/licenses/"); the appendix keeps the placeholders
+  "Copyright [yyyy] [name of copyright owner]". The repository has no `NOTICE` file (tree
+  listing: `LICENSE`, no `NOTICE`), so Apache-2.0 section 4(d) has nothing to propagate.
+- Upstream `RikkaApps/Shizuku`, `README.md:77-85`: "All code files in this project are licensed
+  under Apache 2.0", then "Under Apache 2.0 section 6, specifically: You are **FORBIDDEN** to use
+  `Shizuku` as app name or use `moe.shizuku.privileged.api` as application id or declare
+  `moe.shizuku.manager.permission.*` permission.", and the launcher icons "unless for displaying
+  Shizuku itself". The fork's README has no such sentence (`grep -i forbidden README.md` returns
+  nothing), but the fork APK keeps the name, the id and the icons.
+- The API is a submodule (`.gitmodules`: `url = https://github.com/thedjchi/Shizuku-API`,
+  `branch = master`). Its `LICENSE`: "MIT License" / "Copyright (c) 2021 RikkaW".
+  `settings.gradle` builds `:aidl`, `:api`, `:provider`, `:rish`, `:shared`, `:server-shared` from
+  that submodule into the APK; `server-shared/.../Service.java` is the code that performs the
+  remote transactions. The MIT notice is therefore an obligation of the ROM.
+- Declared dependencies, licence read through the GitHub API: libsu Apache-2.0, ARSCLib
+  Apache-2.0, AppIconLoader Apache-2.0, RikkaX MIT, okhttp Apache-2.0, gson Apache-2.0,
+  Bouncy Castle MIT. The APK ships no licence or notice file (`unzip -l` on the release APK:
+  no `META-INF/*LICENSE*` and no `*NOTICE*`), so the ROM must carry them.
+- Redistribution inside the ROM: allowed by Apache-2.0 section 4 (ship the licence, keep the
+  notices) and by MIT (keep the copyright and permission notice). Ship the unmodified,
+  maintainer-signed release APK and add to the notices page the Apache-2.0 text, the MIT text
+  with "Copyright (c) 2021 RikkaW", and the dependency notices. The upstream section 6 sentence
+  is a trademark-style restriction written in a README, not a term of the Apache grant; the fork
+  removed it and ships the same id itself. Astraloid ships the fork's own binary under its own
+  name and renames nothing, so the sentence is not triggered by us; whether to rely on that is
+  the owner's (legal) call. Not legal advice.
+
+### 2. Boot without wireless debugging - root or an external init only; the fork has no third path
+
+- Fork `README.md`, Requirements: "**Root mode:** Requires a rooted device"; "**Wireless
+  Debugging mode:** Works on Android 11+ and all Android TVs"; "**Start on boot:** Available only
+  when using Wireless Debugging or Root mode".
+- Fork `README.md`, Added Features: "**More robust "start on boot":** waits for a Wi-Fi connection
+  before starting the Shizuku service"; "**TCP mode:** (i.e., the `adb tcpip` command) once
+  Shizuku successfully starts with Wi-Fi after a reboot, you can stop/restart Shizuku without a
+  Wi-Fi connection!" - within that boot; `adb tcpip` does not survive a reboot.
+- `ShizukuReceiverStarter.kt:40-54`: root only when the last mode is `LaunchMethod.ROOT`
+  (`rootStart`, `Shell.cmd(Starter.internalCommand)` through libsu); ADB only when the last mode
+  is `LaunchMethod.ADB`, the SDK is at least R (or the device is a TV, or an adb tcp port is set)
+  and `checkSelfPermission(WRITE_SECURE_SETTINGS) == GRANTED`; otherwise
+  `Log.w(AppConstants.TAG, "Background start not supported")`.
+- `AdbStartWorker.kt:98,110-121`: it sets `Settings.Global.putInt(cr, "adb_wifi_enabled", 1)` and
+  waits for Wi-Fi; `:61` discovers the wireless-debugging port over mDNS; `AdbStarter.kt` connects
+  to `127.0.0.1:<port>` with an `AdbKey` stored in the app preferences, optionally runs
+  `tcpip:5555`, then sends `shell:${Starter.internalCommand}`.
+- After each boot the fork therefore needs Wi-Fi, adbd, an already authorised adb key and
+  WRITE_SECURE_SETTINGS - or root. `BootCompleteReceiver` is `android:enabled="false"` in the
+  manifest (`AndroidManifest.xml:218-225`); the app enables the component when the user turns
+  start-on-boot on (`ShizukuSettings.java:137-150`).
+
+### 3. init as uid shell at boot on LineageOS 24 - possible, with the policy already in the tree, and three constraints
+
+LineageOS 24 here is the synced `lineage-24.0` tree whose release configuration is API 37
+(`build/release/flag_values/cp2a/RELEASE_PLATFORM_SDK_VERSION.textproto`:
+`string_value: "37"`; the policy prebuilts include `system/sepolicy/prebuilts/api/202604`).
+
+- `starter.cpp:208-213`: `uid_t uid = getuid(); if (uid != 0 && uid != 2000) { perrorf("fatal: run
+  Shizuku from non root nor adb user (uid=%d).
+", uid);` - 2000 is shell. `:305`
+  `start_server(apk_path.c_str(), SERVER_CLASS_PATH, SERVER_NAME)` with
+  `SERVER_CLASS_PATH "rikka.shizuku.server.ShizukuService"` (`:35`) and
+  `SERVER_NAME "shizuku_server"` (`:34`); `:97-110` execs
+  `/system/bin/app_process -Djava.class.path=<--apk> ... <main class>`.
+- There is no `shizuku_starter` script. The string appears only as the log line
+  "info: shizuku_starter exit with 0" (`starter.cpp:154`). The native starter is
+  `libshizuku.so`, built as an executable (`manager/src/main/jni/CMakeLists.txt`:
+  `add_executable(libshizuku.so starter.cpp misc.cpp selinux.cpp cgroup.cpp)`), and the app
+  invokes `<nativeLibraryDir>/libshizuku.so --apk=<base.apk>` (`Starter.kt`, `internalCommand`).
+- Entering the shell domain needs no new rule **if** the service starts through `/system/bin/sh`,
+  the pattern of `overlay/module-parity/astraloid-parity.rc:3-8`. Proof from the tree:
+  `file_contexts:273` labels `/system/bin/sh` `shell_exec`; `private/init.te:24` has
+  `domain_trans(init, shell_exec, shell)`, whose macro (`public/te_macros:10-16`) grants
+  `allow init shell_exec:file { ... execute ... }`, `allow init shell:process transition` and
+  `allow shell shell_exec:file entrypoint`. A service that execs `libshizuku.so` (label
+  `system_file`) as its first executable has no such transition and would need a new rule.
+- Inside `shell` the server has what it needs, from the same tree: `private/shell.te:26`
+  `app_domain(shell)` with the comment "# Run app_process."; `:365-366` `r_dir_file(shell,
+  system_file)` and `allow shell system_file:file x_file_perms` (`x_file_perms` is
+  `{ getattr execute execute_no_trans map }`, `public/global_macros:25`), so the extracted
+  `libshizuku.so` is executable; `/product` and `/system_ext` are `system_file`
+  (`file_contexts:523,545`); `:369` `allow shell zygote_exec:file rx_file_perms` and
+  `file_contexts:277-278` label `app_process32/64` `zygote_exec`; `private/app.te:431`
+  `binder_call(appdomain, appdomain)` covers shell <-> Obtainium binder calls, because shell is
+  an appdomain.
+- The server state file is `/data/user_de/0/com.android.shell/shizuku.json`
+  (`ShizukuConfigManager.java:43-44`), the shell data file: `seapp_contexts:181`
+  `user=shell ... domain=shell name=com.android.shell type=shell_data_file`, and
+  `shell.te:329-331` allows `shell_data_file` create/write. No new file context is needed.
+- rish is not a start path: `manager/src/main/assets/rish` is a `#!/system/bin/sh` wrapper that
+  runs `app_process` with `rish_shizuku.dex` and needs `RISH_APPLICATION_ID` and
+  `MANAGER_APPLICATION_ID`; it is a terminal client, and Obtainium does not use it.
+- App authorisation: `moe.shizuku.manager.permission.API_V23` is
+  `android:protectionLevel="dangerous"` (`AndroidManifest.xml:50-56`); `MANAGER` is `signature`
+  (`:45-48`). The server accepts a caller whose runtime permission is granted, or the manager uid
+  (`ShizukuService.java:194-200`), and at load it does the same for every installed package that
+  requests the permission (`ShizukuConfigManager.java:153-173`). Pre-granting to Obtainium is
+  therefore a `default-permissions` exception for `dev.imranr.obtainium`, exactly as
+  `overlay/apps/default-permissions-obtainium.xml` grants POST_NOTIFICATIONS:
+  `DefaultPermissionGrantPolicy.java:1547-1563` reads `etc/default-permissions` from system,
+  vendor, odm, product, system_ext and oem, `:1648` requires a system or certificate-matching
+  package (a preinstalled app qualifies), and `:1538` passes the `fixed` attribute parsed at
+  `:131`. The flags cache is keyed by uid and pruned when the uid or the package list changes
+  (`ShizukuConfigManager.java:114-147`), so writing `shizuku.json` in advance is fragile; the
+  runtime grant has no uid to guess.
+- Three constraints for phase 2:
+  1. the starter daemonises: the child runs the server and the parent prints
+     "info: shizuku_server pid is ..." then exits (`starter.cpp:136-155`), after `SIGKILL`ing any
+     process named `shizuku_server` (`:245-262`). An init `oneshot` service therefore always
+     ends, and nothing restarts the server when it dies. A supervisor or a service that owns the
+     server is needed; it must also not start a second server in parallel.
+  2. pass `--apk=<installed APK>` explicitly; the fallback derives `<dir>/base.apk` from
+     `/proc/self/exe` (`starter.cpp:267-292`), which is not the name of a Soong-installed
+     prebuilt (`<Module>.apk`).
+  3. the release APK is legacy-packaged (`manager/build.gradle:57 useLegacyPackaging = true`) and
+     contains `lib/{arm64-v8a,armeabi-v7a,x86,x86_64}/{libadb.so,librish.so,libshizuku.so}`.
+     The executable path exists only if the build or PackageManager extracts those libraries;
+     install them as separate prebuilt libraries at a fixed path, or verify the extracted path
+     on a build. **UNVERIFIED** on a build and on the device.
+
+### 4. Release assets, package id and rolling rule
+
+- `manager/build.gradle:17`: `applicationId = "moe.shizuku.privileged.api"` (same as upstream;
+  the two APKs are signed with different keys and cannot replace each other without uninstall).
+- `build.gradle:29-34`: `versionCode = git rev-list --count HEAD`; `baseVersionName = "13.7.0"`;
+  `versionName = "<baseVersionName>[-beta]-thedjchi"`. The tag created by CI is that version name.
+- `manager/build.gradle:127` names the Gradle output
+  `shizuku-v<versionName>-<variant>.apk`; `.github/workflows/app.yml` ("Build with Gradle")
+  strips `-(debug|release)` and renames it, so the published asset is `shizuku-<tag>.apk`.
+- Releases API on 2026-12-12: latest non-prerelease `v13.7.0-thedjchi`, published 2026-07-02,
+  one asset `shizuku-v13.7.0-thedjchi.apk`, 3,653,986 bytes,
+  `sha256:6ea6dee65d5ddc626b6b75b2c2f67f8cc547fa47d7b437e6892639c37eaffe43`; the downloaded
+  file hashes to the same value. The APK is universal: four ABIs, `classes.dex` and
+  `assets/rish_shizuku.dex`.
+- Rolling rule, in the form `overlay/apps/` already uses: `SHIZUKU_REPO=thedjchi/Shizuku`,
+  `SHIZUKU_ASSET_PATTERN='shizuku-{tag}.apk'`, `SHIZUKU_LICENSE_PATH=LICENSE`. `resolve-apps.sh`
+  asks `/releases/latest` (`:96`), replaces `{tag}` (`:115`), requires exactly one asset with
+  that name (`:116-122`) and a `sha256:` digest (`:126-133`). Do not use `{abi}` (one universal
+  APK), and do not key on the `-beta` suffix: `v13.6.0.r1235-thedjchi` has no suffix but is
+  `prerelease: true`; the API flag is authoritative and `/releases/latest` excludes pre-releases.
+- Import it presigned and unmodified (`preprocessed`/`presigned`, and
+  `skip_preprocessed_apk_checks` because of the legacy packaging); never rebuild it. The README
+  says "I'm pausing maintenance for the time being" and the last release is 2026-07-02, so the
+  resolver is expected to stay at 13.7.0 for a long time; it fails closed if the asset name ever
+  changes.
+
+### 5. Security impact - a pre-granted app is the shell uid, permanently
+
+- `SECURITY.md`: "Shizuku provides access to **ADB-level and/or root-level privileges**, so
+  security issues may have a high impact." With the server as shell (uid 2000), an approved app
+  reaches, through the binder wrapper, every call the shell uid may make: in the API submodule,
+  `Service.java:136-137` `transactRemote` runs after `enforceCallingPermission("transactRemote")`,
+  `:307-314` `newProcess` runs `Runtime.getRuntime().exec(cmd, env, dir)`, `:211-212`
+  `setSystemProperty`. In root mode the same is uid 0.
+- The approval is per uid, persists across reboots and has no expiry: `updateFlagsForUid`
+  (`ShizukuService.java:405-445`) writes `FLAG_ALLOWED`/`FLAG_DENIED` and force-stops the
+  packages; the server also pushes its binder to every installed package that requests the
+  permission (`sendBinderToClient`, `:504-540`).
+- Exposed with no permission: `BinderRequestReceiver` (`exported="true"`,
+  `directBootAware="true"`, action `rikka.shizuku.intent.action.REQUEST_BINDER`,
+  `AndroidManifest.xml:207-216`), `ManualStartReceiver` and `ManualStopReceiver`
+  (`exported="true"`, actions `${applicationId}.START`/`.STOP`, `:227-243`). Any app can ask for
+  the binder or start/stop the server; a transaction still needs API_V23.
+  `ShizukuManagerProvider` is exported behind `INTERACT_ACROSS_USERS_FULL` (`:259-266`), a
+  system-only permission.
+- The manager requests `WRITE_SECURE_SETTINGS` (`AndroidManifest.xml:28-29`) and the server grants
+  it to the manager at attach (`ShizukuService.java:274-275`). That lets the app toggle
+  `adb_wifi_enabled` (`AdbStartWorker.kt:98,119`) and `ADB_ENABLED` (`AdbStarter.kt` `stopTcp`;
+  `ShizukuStateMachine.kt` sets `ADB_ENABLED` to 0). TCP mode defaults to on
+  (`ShizukuSettings.java:170-171`, `getBoolean(KEY_TCP_MODE, true)`), port 5555
+  (`:178-180`), and runs `tcpip:5555`, so adbd listens on TCP; authentication stays adb-key
+  based. These are fork additions, not upstream.
+- Consequence for Astraloid: pre-granting API_V23 to Obtainium creates a permanent
+  shell-equivalent path with no prompt. Obtainium downloads APKs from the internet, so an
+  Obtainium compromise becomes a shell compromise at every boot. Keep the grant to
+  `dev.imranr.obtainium` only, do not run the server as root, and leave the fork's ADB/TCP boot
+  path unused (the init service bypasses it).
+
+### Corrections to the section above
+
+- The earlier text says the ADB worker sets `ADB_ENABLED`; it sets `adb_wifi_enabled`
+  (`AdbStartWorker.kt:98,119`). `ADB_ENABLED` is written by `AdbStarter.stopTcp` and by
+  `ShizukuStateMachine` when it disables USB debugging.
+- The earlier text says an init service started as shell "needs a sepolicy rule". It needs no new
+  rule when it goes through `/system/bin/sh` (the `domain_trans(init, shell_exec, shell)` above);
+  a direct exec of `libshizuku.so` would.
+- The earlier text calls `LOS 24 = Android 17` an inference. The synced tree confirms API 37
+  (`build/release/flag_values/cp2a/RELEASE_PLATFORM_SDK_VERSION.textproto`).
