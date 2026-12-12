@@ -136,3 +136,11 @@ Files: `$HOME/thor-astraloid-031949a/` (zip, five images, `SHA256SUMS`). Not ins
 Console: 156ea02 attached, ROM `c02e22c` (not the new build). Measured read-only for tk-f30e33: display 0 navigationBars inset frame `[0,1032][1920,1080]` visible=true, 48 px, which is the band the owner sees under the assistant overlay; display 1 inset is 96 px (three-button size) and visible=false.
 
 Damage notices: merges removed files that `flow` had already dropped (`overlay/sepolicy/astraloid_applist.te`, `scripts/split-release.sh`, `scripts/reassemble.sh`, `overlay/module-parity/*` in the old perfd branch); nothing was removed by hand.
+
+## 2026-12-12 22:35Z - second ROM failure, trailer with demos
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| First boot: app data exemption (tk-b4a0ab) | ROM RUN RED AGAIN, cause proven | run 49026611165 (flow `8e160ce`) failed at `se_freeze_test`: "public attributes were added: astraloid_applist_trusted". The committed patch no longer adds it; the runner keeps its tree, whose `system/sepolicy/public/attributes` still carries the edit of the previous run, and `restore_appdata_neverallows` (`scripts/lib.sh`:173-181) no longer restores that file. Fix under way on the ticket |
+| Presentation video (tk-928a4b) | UPDATED, owner verdict pending | 58.833 s; demo page after Turnkey (real Obtainium list capture) and after Complete (assistant Screen & Quick); music "Unsolicited trailer music" by Emma_MA, CC0; no demo for Reliable/Fast (screenrecord fails on the device, assistant overlay blank after a dream cycle) |
+| Assistant popup after the screensaver (tk-bfe1ef) | WINDOW RESTORED, RENDERING NOT PROVEN | after a dream cycle with the panel open, the window is back (`dumpsys window windows`, display 1) but screenshots show the launcher through it: the restored overlay is blank. The earlier note proved the window count only |
