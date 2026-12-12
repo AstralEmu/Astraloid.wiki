@@ -122,3 +122,17 @@ Files: `$HOME/thor-astraloid-031949a/` (zip, five images, `SHA256SUMS`). Not ins
 | Demand | State | Proof |
 | --- | --- | --- |
 | Integrate the thedjchi/Shizuku fork (persistent) so Obtainium installs as Google Play and updates silently; check the licences | PHASE 1 STUDY DONE, no ROM code changed: the licence/rename question and the phase 2 design are open | [[apps]] section "Shizuku fork: phase 1 study, quoted evidence" (origin/master), ticket tk-f9f972 notes |
+
+
+## 2026-12-12 21:30Z - sepolicy fix merged, Shizuku merged, trailer rebuilt
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| First boot: app list domain and Obtainium preferences (tk-b4a0ab) | MERGED IN `flow`, ROM run pending | `overlay/apps/sepolicy/domain-applist.patch` declares the domain in platform private policy; run 49014954662 failed at `se_freeze_test` on the earlier public-attribute route; container build with the patch passed `se_freeze_test` and the neverallows; CI green on `8e160ce`; ROM run 49026611165 in progress |
+| D15 Shizuku active by default (tk-f9f972) | MERGED IN `flow`, ROM run pending | `fix/tk-f9f972-shizuku` tip `4ce60e7` (ruff format fix `tests/python/test_module_info.py`); `tk ci-status` -> success; ff-merged into `flow` and pushed |
+| perfd writes cpufreq (`group root system`) (tk-aea9df) | BRANCH READY, CI PENDING | `fix/tk-aea9df-perfd-cpufreq-group` catch-up merged on `flow` -> `8740b94`; diff against `flow` is the rc line and the test only |
+| Presentation video (tk-928a4b) | DELIVERED, OWNER VERDICT PENDING | `$HOME/astraloid-video/astraloid-trailer.mp4`, 52.833 s, 1920x1080, h264+aac; intro cut to the yellow star; four angles read from the repo; CC0 music credited |
+
+Console: 156ea02 attached, ROM `c02e22c` (not the new build). Measured read-only for tk-f30e33: display 0 navigationBars inset frame `[0,1032][1920,1080]` visible=true, 48 px, which is the band the owner sees under the assistant overlay; display 1 inset is 96 px (three-button size) and visible=false.
+
+Damage notices: merges removed files that `flow` had already dropped (`overlay/sepolicy/astraloid_applist.te`, `scripts/split-release.sh`, `scripts/reassemble.sh`, `overlay/module-parity/*` in the old perfd branch); nothing was removed by hand.
