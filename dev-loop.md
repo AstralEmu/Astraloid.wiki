@@ -20,6 +20,8 @@ installed path is derived from the module's own Blueprint properties by
 | --- | --- |
 | `system_ext_specific` / `vendor` or `vendor_specific` / `product_specific` / default | partition `system_ext` / `vendor` / `product` / `system` |
 | `android_app`, `android_app_import` | `/<partition>/app/<name>/<name>.apk`, or `/<partition>/priv-app/<name>/<name>.apk` with `privileged: true` (`build/soong/java/app.go:853`) |
+| `android_app_import` with `filename` | the same directory, with `<filename>` instead of `<name>.apk` (`build/soong/java/app_import.go:461`, `:498-504`) |
+| `cc_library_shared`, `cc_prebuilt_library_shared` | `/<partition>/lib64/<stem>.so` or `/<partition>/lib/<stem>.so`, under `relative_install_path` when set; bitnesses from `compile_multilib`, else from an `arch` map |
 | `runtime_resource_overlay` | `/<partition>/overlay/[<theme>/]<name>.apk` (`build/soong/java/rro.go:210`) |
 | `cc_binary` | `/<partition>/bin/[<relative_install_path>/]<name>` |
 | `cc_binary` with `init_rc` | also `/<partition>/etc/init/<rc basename>` |

@@ -38,3 +38,11 @@
 | 2026-12-11 | The agent may create the release signing keys, at the default location (`~/.android-certs`). Supersedes the 2026-12-10 row "no secret is created by the agent". | The owner wants to find them easily. |
 | 2026-12-11 | The Magisk module is the established design: adapt it, never reinvent it. For every bug, compare with the module first and remove the port's divergence. | Owner order after a service rewrite where one added permission was the cause (tk-42130c). |
 | 2026-12-11 | No notification appears in the shade for a background service of the ROM. | Owner order, stated several times. |
+
+## 2026-12-12, Shizuku (tk-f9f972)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-12 | Shizuku ships active by default: the thedjchi fork, started by an init service as the shell user, no launcher icon, reachable from the Android Settings homepage. | An emulation console needs a store that installs and updates silently; the fork survives reboots and the user must not set it up at each boot. |
+| 2026-12-12 | Obtainium's Shizuku permission (`moe.shizuku.manager.permission.API_V23`) is granted by default, `fixed="false"` (revocable). | Owner pre-authorised Obtainium; the grant stays scoped to that package and revocable. |
+| 2026-12-12 | The fork is used on purpose, not upstream Shizuku. | Owner chose the persistent fork. |

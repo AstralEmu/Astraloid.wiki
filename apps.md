@@ -347,3 +347,72 @@ stubs `sleep`. Unverified on device.
 `GITHUB_TOKEN` over `GH_TOKEN`, a quote in the token, first run then 304, a changed ETag, an entry without its
 ETag, a cache hit without a download, and a damaged cache entry. Not verified: a real GitHub API answer.
 
+## Shizuku (2026-12-12, tk-f9f972)
+
+Shizuku is preinstalled and active without any user setup. The APK is the
+thedjchi fork of Shizuku (upstream paused maintenance; this fork keeps the
+server alive across reboots), redistributed unmodified under the Apache License
+2.0 and installed as a privileged app under its own package id,
+`moe.shizuku.privileged.api` (`overlay/apps/Android.bp`).
+
+- **Resolution.** `apps.sources` declares `SHIZUKU_REPO=thedjchi/Shizuku`, the
+  asset pattern `shizuku-{tag}.apk` and the license path; the release API
+  digest is verified like the other apps, and no version is written in the
+  repository.
+- **Why the module name is the package id.** The fork's `ShizukuService` reads
+  its own APK path, takes the parent directory name and strips it at the first
+  `-` to derive the manager package; a module name that differs from the
+  package id makes the server exit with `MANAGER_APP_NOT_FOUND`.
+- **Packaging.** The upstream APK uses legacy packaging (compressed JNI
+  libraries and dex), so `build/soong/scripts/check_prebuilt_presigned_apk.py`
+  cannot pass: `skip_preprocessed_apk_checks: true` is the documented answer,
+  and it is accepted only because the APK really carries those issues.
+- **Server.** The init service `astraloid-shizuku.rc` declares a `disabled`, `late_start`
+  service running `/system/bin/sh /system/bin/astraloid-shizuku` as `user
+  shell`, `group shell`, `seclabel u:r:shell:s0`, started by `on
+  property:sys.boot_completed=1`. The script execs `app_process` with
+  `CLASSPATH=/system/priv-app/moe.shizuku.privileged.api/Shizuku.apk` and
+  `-Dshizuku.library.path=/system/lib64`, class
+  `rikka.shizuku.server.ShizukuService`, `--nice-name=shizuku_server`.
+- **Native libraries.** A bare `app_process` namespace searches only
+  `/system/lib64` and `/system_ext/lib64` (proven on the Thor), so the three
+  libraries the server loads (`libadb.so`, `librish.so`, `libshizuku.so`) are
+  extracted unchanged from the verified APK (`extract_native_libs`,
+  `fetch-apps.sh`) and installed as `cc_prebuilt_library_shared` with
+  `strip: { none: true }` and `compile_multilib: "64"`. Their `DT_SONAME` and
+  `NEEDED` entries (`liblog`, `libm`, `libdl`, `libc`) are those of the APK.
+- **Default grant.** `default-permissions-shizuku.xml` grants
+  `moe.shizuku.manager.permission.API_V23` to `dev.imranr.obtainium` with
+  `fixed="false"`. The platform applies default grants only when the stored
+  fingerprint differs from `Build.VERSION.INCREMENTAL`, so the grant lands on
+  the first boot of a flashed image (or after a fingerprint change).
+- **Security consequence, deliberate and recorded.** Obtainium can run shell
+  commands through the server without any prompt, at the shell user's
+  privileges. The grant is scoped to that package, revocable in Obtainium's
+  permissions (`fixed="false"`), and no other app receives it; the manager
+  itself gets no grant.
+- **Access.** The manager has no launcher icon: Launcher3's
+  `filtered_components` hides
+  `moe.shizuku.privileged.api/moe.shizuku.manager.MainActivity` through
+  `overlay/branding/launcher/hide-shizuku.patch`, a `git diff` of the synced
+  tree applied with the other launcher patches. Android Settings lists the tile
+  `AstraloidShizukuTile` (`org.astraloid.shizukutile`, system_ext,
+  platform-signed, an activity with `com.android.settings.action.EXTRA_SETTINGS`
+  and category `com.android.settings.category.ia.homepage`); it opens the
+  manager and finishes.
+- **Licenses.** The fork's Apache-2.0 text is fetched and verified at build
+  time; the Shizuku-API MIT text is committed (`Shizuku-API-LICENSE.txt`); a
+  NOTICE explains what ships and how, including the upstream restriction on the
+  Shizuku name and the package id. All three install under
+  `/system/etc/licenses/shizuku/`.
+
+Verified live on the Thor (2026-12-12): with the same files installed by hand
+on the running image, `init.svc.astraloid-shizuku` is `running` after a cold
+boot, the server process is `u:r:shell:s0` under uid `shell`, Obtainium holds
+`moe.shizuku.manager.permission.API_V23` with `GRANTED_BY_DEFAULT`, and the
+binder call reaches the server end to end.
+
+Not verified: a ROM build containing this overlay, the Soong parse of the new
+modules, the installed paths, the tile in Settings and the hidden component in
+the launcher. `tests/shizuku/test.sh` covers the derivation and the patch on
+the host.
