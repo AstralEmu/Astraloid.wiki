@@ -722,3 +722,36 @@ excerpts (`tests/apps/fixtures/public-attributes` is the block around
 Proof: `m -j12 plat_sepolicy.cil sepolicy.recovery` in the synced tree with the
 patch applied returns 0; `bash tests/test.sh` returns 0; `scripts/lint.sh`
 returns 0.
+
+
+## Correction: the private policy route (2026-12-12, tk-b4a0ab)
+
+The public-attribute section above is superseded by what a real ROM run showed.
+ROM run 49014954662 (flow `2e7d997`) failed at `se_freeze_test`: "The
+following public attributes were added: astraloid_applist_trusted ... You have
+tried to change system/sepolicy/public after vendor API freeze". The frozen
+level is 202604 (`system/sepolicy/Android.bp`:969-973), and
+`build/soong/sepolicy_freeze.go`:58 compares `public/attributes` with
+`prebuilts/api/202604`. Adding an attribute to the public API after the freeze
+is refused, whatever the attribute is used for.
+
+The patch now declares the domain in platform *private* policy instead:
+`overlay/apps/sepolicy/domain-applist.patch` creates
+`system/sepolicy/private/astraloid_applist.te` with the type,
+`astraloid_applist_exec`, `init_daemon_domain`, the allows,
+`typeattribute astraloid_applist mlstrustedsubject;`, `setfscreate` and
+`setuid`/`setgid`. It adds the `private/file_contexts` lines and exempts the
+type *by name* (`-astraloid_applist`) in the five neverallows of
+`private/domain.te` and the three of `private/mlstrustedsubject.te`.
+`public/attributes` is not touched, so the freeze test has nothing to compare.
+`overlay/sepolicy/astraloid_applist.te` no longer exists: the type is declared
+once, by the private patch, because a type belongs to exactly one policy.
+
+Proof: the container build with the patch, `m -j12 plat_sepolicy.cil
+sepolicy.recovery system_ext_sepolicy.cil se_freeze_test sepolicy_neverallows`
+-> "build completed successfully (07:08)", `se_freeze_test` and "Checking
+Neverallows" ran and passed; `bash tests/apps/test.sh` asserts the created
+file, its file_contexts lines and the eight named exemptions, applies the patch
+to `tests/apps/fixtures/private-file-contexts` and refuses a truncated copy;
+`bash tests/test.sh` returns 0. The ROM run on flow `8e160ce` is the remaining
+proof.
