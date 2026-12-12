@@ -20,6 +20,7 @@ optional Obtainium emulation pack and to both license texts.
 | Obtainium license | v1.7.5 | GPL-3.0 | `/product/etc/obtainium/Obtainium-LICENSE.txt` |
 | Emulation pack license | v8.2.0 | Unlicense | `/product/etc/obtainium/emulation-pack-LICENSE.txt` |
 | Obtainium source offer | v1.7.5 | - | `/product/etc/obtainium/obtainium-source-offer.txt` |
+| Obtainium preference defaults | - | - | `/product/etc/obtainium/obtainium-prefs.xml` |
 
 `android_app_import` keeps the upstream signature (`presigned: true`, with
 `preprocessed: true`: the APK targets SDK 30 or later, so Soong must not
@@ -269,6 +270,36 @@ Not ported from the module:
 - The daily pack download (`service.sh`, "OBTAINIUM PACK AUTO-UPDATE"): it only
   wrote a file to `/sdcard` and removed it a minute later.
 
+Ported from the module (2026-12-12, tk-b4a0ab): the preference defaults. A second
+one-shot service, `astraloid-obtainium-prefs`, merges the keys the module wrote
+(`flutter.categories`, `flutter.groupBy`, `flutter.updateInterval`,
+`flutter.welcomeShown`, `flutter.googleVerificationWarningShown`, ...) into
+Obtainium's `shared_prefs/FlutterSharedPreferences.xml`. The defaults ship at
+`/product/etc/obtainium/obtainium-prefs.xml`; existing values win, so a user's
+own choices are never overwritten. Its privileges:
+
+| Grant | Why |
+| --- | --- |
+| user and group `media_rw`, group `package_info` | boot service identity; read `packages.list` |
+| capabilities `SETUID`, `SETGID` | drop to Obtainium's UID before touching its data |
+| `astraloid_applist` `self:process setfscreate`, `self:capability { setuid setgid }` | creation context, identity drop |
+| `app_data_file` dir create and search, file create, open, read, write, rename, unlink | create or rewrite the file at the app's own UID |
+| attribute `mlstrustedsubject` | MLS categories of the data directory; see the compromise below |
+
+Not ported from the module (unchanged):
+This heading is superseded on 2026-12-12 for the preferences only; the bullet below is the 2026-12-11 text, the route is under "First run of Obtainium".
+
+- The preferences (`service.sh:8-36`: categories colours, grouping, update
+  interval, welcome screen skipped). They live in Obtainium's private data, and
+  the platform neverallows forbid any such domain to create files there
+  (`system/sepolicy/private/domain.te`; `checkpolicy` rejects
+  `allow astraloid_applist app_data_file:dir create`). Obtainium shows its own
+  first-run screens and asks for its own notification permission
+  (`lib/main.dart`).
+
+The paragraph above is the 2026-12-11 constraint; the route that lifts it is
+described under "First run of Obtainium" below (correction of 2026-12-12).
+
 Verified on the host: `tests/apps/test.sh` runs the script on a fake storage;
 `checkpolicy` of the tree accepts the domain with the neverallows on;
 `host_init_verifier` accepts the rc file; the wizard patch applies on the synced
@@ -297,6 +328,37 @@ Blocked: both flags, and the rest of the module's preferences (`service.sh:8-36`
 `home.dart` `interpretLink` asks a confirmation first). The only remaining ways are to
 patch and re-sign the upstream APK (loses the upstream signature and Obtainium's
 self-update) or to add a root, both outside the established design.
+
+Correction (2026-12-12, tk-b4a0ab): the two `blocked` rows of the table and the
+paragraph above describe the constraint; the route below lifts it for the
+preferences. The platform neverallows stay as written in the synced tree:
+`overlay/apps/sepolicy/domain-applist.patch`, applied by
+`patch_appdata_neverallows` (`scripts/lib.sh`) before the build and undone before
+a sync, adds `-mlstrustedsubject` to the five app-data neverallows of
+`system/sepolicy/private/domain.te` (`{create unlink}` on the file and on the
+directory, `:dir *`, `:dir ~r_dir_perms`, `:file_class_set open`); the relabel
+neverallow is untouched. `astraloid_applist` carries the `mlstrustedsubject`
+attribute and runs the helper at Obtainium's UID (an app's gid is its uid, so no
+DAC override): it reads the data directory's own context with `getfilecon`, sets
+it as the creation context with `setfscreatecon`, then creates and writes the
+file. The file therefore carries the directory's categories
+(`s0:c90,c256,c512,c768` on the reference device) and Obtainium's later writes
+pass MLS. `setfscreatecon` applies at creation only, which is why the merge runs
+in C and not through a shell: no exec between the call and the file. The helper
+waits for the data directory (oneshot service, no retry), merges only missing
+keys (existing values win) and is idempotent.
+
+Security compromise, deliberate and recorded: the five `-mlstrustedsubject`
+exemptions are class-wide, not per-domain. A future domain given both
+`mlstrustedsubject` and an `app_data_file` allow would also escape those MLS
+neverallows. Today only `astraloid_applist` has such allows (`su` is
+mlstrustedsubject but has no `app_data_file` access). The alternatives, a root
+service or a re-signed APK, stay ruled out above.
+
+Verified on the host (2026-12-12): `tests/apps/test.sh` compiles the helper for
+both paths, runs the merge test, and checks the patch (five exemptions), the
+policy, the file contexts and the rc. Not verified yet: ROM build with the patch,
+the service on the console, SELinux denials, the list with its sections.
 
 Installer identity (`rootPretendToBeGooglePlay`, `installMethod=root`): blocked. In
 v1.7.5 the key `rootPretendToBeGooglePlay` no longer exists; the identity comes from the
