@@ -468,3 +468,15 @@ ShizukuSettings.java, .github/workflows/app.yml of https://github.com/thedjchi/S
   Whether they check the auth_token (ShizukuSettings line 123) was not read. Accessibility service AdbPairingAccessibilityService is exported behind BIND_ACCESSIBILITY_SERVICE.
 - Pre-granting API_V23 to Obtainium gives it shell-level power on every boot with no prompt: the update path becomes a full privilege path;
   Obtainium compromise = shell compromise. Keep the grant to that one package, no root mode, no tcp mode by default (to be decided).
+
+### Addendum 2026-12-12 (second reading, tk-f9f972)
+
+- Obtainium side, `lib/providers/settings_provider.dart` (ImranR98/Obtainium main): `enum InstallerMode { system, shizuku, external, root }`;
+  `bool get shizukuPretendToBeGooglePlay { return _getBool('shizukuPretendToBeGooglePlay') ?? false; }`. The default is false and the
+  value lives in Obtainium's private SharedPreferences, which the ROM cannot write today (tk-b4a0ab: private app_data_file, domain.te neverallows).
+  Pretending to be Google Play therefore needs an Obtainium-side default or a preference write, not only Shizuku.
+- Fork server config prunes by uid: `ShizukuConfigManager.java:114-147` removes an entry whose uid has gone or whose package list no longer matches,
+  so a pre-written `shizuku.json` entry needs the real runtime uid of Obtainium; default-permissions on `moe.shizuku.manager.permission.API_V23`
+  (imported at `:153-173`) avoids hard-coding a uid.
+- `BootCompleteReceiver` is declared `enabled="false"` (manifest line 220); the fork's own boot start is not active until the app enables it.
+- README of the fork: "I'm pausing maintenance for the time being". Latest release `v13.7.0-thedjchi`, single asset `shizuku-v13.7.0-thedjchi.apk`, digest `sha256:6ea6dee65d5ddc626b6b75b2c2f67f8cc547fa47d7b437e6892639c37eaffe43` (releases API).
