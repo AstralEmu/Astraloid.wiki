@@ -222,3 +222,25 @@ with `AID "astraloid_hw" must be prefixed with a partition name`
 `/system_ext/etc/group`, which bionic reads for names prefixed `system_ext_`
 (`bionic/libc/bionic/grp_pwd.cpp`) and every domain may read (`system/sepolicy/private/domain.te:153`).
 `tests/assistant/test.sh` checks the prefix and the range.
+## Superseded (2026-12-11, tk-617240): the module controls are restored
+
+The owner requires the module front unchanged. The "Dropped, with reasons"
+rows and the "GPU readouts are dropped" statements above no longer describe the
+app. The AYN settings keys are still not written; each control is implemented:
+
+| Control | Implementation |
+| --- | --- |
+| Display Mode | Black system window over the disabled panel (swallows touch) and backlight 0; the AYN button restores a dark bottom panel |
+| Focus Lock | InputManager unique id association of each gamepad, as LineageOS AynParts; reset to Top at every boot, as the module |
+| Theme | UiModeManager night mode |
+| Trigger Mode | moorechip joystick "triggers" attribute: Normal = both, Arrow = digital (inferred, the stock meaning of Arrow is not documented) |
+| Bottom volume | Player gain of the applications visible on the bottom panel, on top of the media volume |
+| GPU ring | kgsl gpu_busy_percentage and gpuclk, public attribute thor_gpu_reader granted by vendor policy |
+| FPS sync | Bottom panel preferred mode follows peak_refresh_rate |
+| Battery watchdog | Power off at 3 %; the low battery warning is the system's own (no assistant notification) |
+| Overlay notification | Not posted by the platform for a holder of INTERNAL_SYSTEM_WINDOW |
+
+The fan slider added by the port is gone (the module UI only shows the value).
+Not ported: the module's OOM score loop. Unverified: ROM build, SELinux policy
+build, behaviour on a console.
+

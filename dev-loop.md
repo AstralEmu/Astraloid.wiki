@@ -147,6 +147,10 @@ A branch merged into `flow` is deleted automatically, so branches and worktrees 
   `PRUNE_REMOTE_PATTERN`.
 - Limit: a branch created from `flow` that has no commit of its own is an ancestor of `flow` and counts as
   merged; commit before pushing, or the remote copy is deleted by the next push to `flow`.
+- Superseded by tk-61cbb6: a fresh branch is now kept. The name must carry a ticket id
+  (`PRUNE_TICKET_PATTERN`, default `<kind>/tk-<hex>-...` or `<kind>/<letter><digits>-...`) and the tip commit
+  message must cite it; otherwise the branch and its worktree stay, with the reason
+  "no commit of its own citing <ticket>".
 - Tested by `tests/prune/test.sh` on a throwaway repository and a bare remote: merged branch deleted,
   unmerged kept, dirty worktree kept, protected names kept, dry run deletes nothing. The workflow itself
   has not run yet.

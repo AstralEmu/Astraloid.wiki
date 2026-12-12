@@ -73,6 +73,14 @@ would require an upstream patch or a bootloader change.
 | `system/usr/keylayout/gpio-keys.kl` | A gamepad key map, not a system default; input is owned by L8 to L13. |
 | Periodic re-application of screen timeout and screensaver | Replaced by real defaults, which are applied once when the setting is absent and then leave the user in control. |
 
+### First-boot Material You palette
+
+| | |
+| --- | --- |
+| Symptom | On the first boot of a new user the setup wizard and the system UI were teal, not the palette of the Astraloid wallpaper; after setup they took the wallpaper palette. |
+| Upstream | While the current user is not set up, `ThemeOverlayController` seeds the Material You palette from the hardware default and stores it in `THEME_CUSTOMIZATION_OVERLAY_PACKAGES` (`frameworks/base/packages/SystemUI/src/com/android/systemui/theme/ThemeOverlayController.java:563-614`); the seed is read from the `theming_defaults` array (`:960-991`). The AOSP array follows the home wallpaper (`frameworks/base/core/res/res/values/config.xml:2738-2740`), `vendor/lineage` replaces it with a fixed teal seed (`vendor/lineage/overlay/common/frameworks/base/core/res/res/values/config.xml:188-190`). |
+| Mechanism | The same static RRO overrides `theming_defaults` with the framework value `*|TONAL_SPOT|home_wallpaper`, at priority 400: above the LineageOS framework overlay (300) and the device overlay (275). The wizard and the system UI then open on the palette the Astraloid wallpaper produces, and keep following it like any wallpaper-derived palette. |
+
 ## Build integration
 
 `overlay/defaults/product.mk` is the product fragment. `overlay/product.mk`
@@ -148,3 +156,9 @@ Not ported:
 | daily pack download | the module deleted the file a minute after writing it; nothing read it |
 
 Unverified: no ROM build, nothing run on a console.
+
+Update (tk-bec8e5): the ACC row above also needs
+`lineage_health.charging_control_supports_bypass=false` in the product fragment.
+Without it the health HAL advertises bypass, lineage-sdk forces a 1 % recharge
+margin, and charging resumes below 74 instead of below 70 (`docs/charging.md`,
+"Recharge margin").

@@ -39,6 +39,14 @@
 | 2026-12-11 | The Magisk module is the established design: adapt it, never reinvent it. For every bug, compare with the module first and remove the port's divergence. | Owner order after a service rewrite where one added permission was the cause (tk-42130c). |
 | 2026-12-11 | No notification appears in the shade for a background service of the ROM. | Owner order, stated several times. |
 
+## 2026-12-11, release and updates (owner, restated after a question that should not have been asked)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-11 | The release signing keys are the ones created at `~/.android-certs`; the signed OTA of tk-6199d3 is merged into `flow` with no further confirmation. | The owner allowed the agent to create the keys at the default location and wants the console to keep updating after the repository is abandoned. |
+| 2026-12-11 | The ROM zip is published whole, never split. The scheduled build is monthly. A dated build is added to the latest human release; the original build and the 4 most recent dated builds are kept (tk-e1dd9a). | Zip measured 1.29 GiB, below the 2 GiB asset limit. |
+| 2026-12-11 | Build caches on GitHub Actions: the app resolver must not call the API unconditionally (token, conditional requests, download cache). | Rate limit of the API; re-downloading an unchanged source is useless. |
+
 ## 2026-12-12, Shizuku (tk-f9f972)
 
 | Date | Decision | Why |
