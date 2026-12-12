@@ -148,3 +148,9 @@ Not ported:
 | daily pack download | the module deleted the file a minute after writing it; nothing read it |
 
 Unverified: no ROM build, nothing run on a console.
+
+Update (tk-bec8e5): the ACC row above also needs
+`lineage_health.charging_control_supports_bypass=false` in the product fragment.
+Without it the health HAL advertises bypass, lineage-sdk forces a 1 % recharge
+margin, and charging resumes below 74 instead of below 70 (`docs/charging.md`,
+"Recharge margin").
