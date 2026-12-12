@@ -99,6 +99,17 @@ given for each of them. It applies while the user has not chosen a wallpaper.
 
 Not verified: Soong build, which panels show it, and the crop on each.
 
+
+### Setup wizard preview picture (tk-2fa174)
+
+The Theme step of the first-boot wizard shows a picture behind the notification demo:
+`packages/apps/SetupWizard/app/src/main/res/layout/setup_theme.xml:29-36` references
+`@drawable/theme_preview_wallpaper` (`drawable-nodpi/theme_preview_wallpaper.jpg`, 412x412, teal gradient upstream).
+`AstraloidSetupWizardOverlay` now replaces it with `overlay/branding/setupwizard/res/drawable-nodpi/theme_preview_wallpaper.jpg`:
+the centred square (box 560,0,2000,1440) of the default wallpaper, resized to 412x412 (LANCZOS, JPEG quality 95).
+`tests/python/test_wizard_preview.py` checks the size without a codec and recomputes the crop with Pillow (skipped,
+with a visible reason, where Pillow is missing: the gate venv has none). Not verified: Soong build, rendering on a console.
+
 ### Recovery
 
 Black background, midnight blue as primary color (frame, menu selection), the yellow of the logo as
@@ -166,6 +177,23 @@ Not verified: Soong build (including the patched Kotlin) and rendering on a cons
 
 Verified: `git apply --check` on the synced tree, `tests/branding/test.sh`. Not verified: Soong build and the centring on a console.
 
+Superseded on 2026-12-12: the Soong build and the centring were verified on the console, see below.
+
+Verified on the console in ROM `c02e22c` (contains `0434fbe`: `git merge-base --is-ancestor 0434fbe c02e22c` exits 0), 2026-12-12:
+
+    adb shell dumpsys window wallpaper
+      Window #0 mDisplayId=0 (1920x1080) mWallpaperX=0.0
+      Window #1 mDisplayId=1 (1240x1080) mWallpaperX=0.5
+
+Before the patch display 1 was 0.0 (2026-12-11). Both panels captured with `adb exec-out screencap -d <SurfaceFlinger display id> -p` (the numeric ids `-d 0`/`-d 1` are rejected as invalid; `4630946441858561667` is the top panel, `4630946482288158084` the bottom one). Star-logo fill `(67,65,124)` bounding box:
+
+| Panel | Star bbox x | Centre | Panel centre |
+| --- | --- | --- | --- |
+| top, 1920x1080 | 531-1388 | 959.5 | 960 |
+| bottom, 1240x1080 | 235-1003 | 619 | 620 |
+
+With `mWallpaperX=0.5` the 1920-wide frame is cropped to x 340-1580 on the 1240 panel, which puts the star centre at 620: the observed 619. The `git apply --check` on the synced tree and `tests/branding/test.sh` remain as build-time checks.
+
 ## Setup wizard: full colour inventory (2026-12-11, tk-79df4f)
 
 This section supersedes "Why the wizard kept the stock colors" and the generated replacement of every accent color above. Freezing the Material You colors of the wizard with a literal midnight blue defeated the automatic adaptation to the wallpaper, and the owner asked for both: the fixed colors of LineageOS become Astraloid colors, the colors Android derives from the wallpaper stay dynamic in light and dark.
@@ -204,6 +232,76 @@ This section supersedes "Why the wizard kept the stock colors" and the generated
 ### Verified and not verified
 
 Verified on the build output of this tree (`out/`, `LineageSetupWizard.apk` + aapt2 of the tree): overlay compiled and linked with aapt2 against `framework-res.apk` (the `@*android:color/system_*_dark` references link); `wizard-colors.py check` on it: 578 follow the wallpaper, 2 fixed ones replaced; the previous overlay (cf640f2 generation) fails the same check on frozen wallpaper colours and on `lineage_accent`; `wizard-colors.py audit` on `packages/apps/SetupWizard`: 81 fixed colours, all replaced. Not verified: Soong build of the new overlay, rendering on a console, light and dark behaviour of the footer buttons at runtime.
+
+## Setup wizard: first-boot palette seed (2026-12-12, tk-2fa174)
+
+This section explains why the wizard still opened teal after the colour inventory work, and
+supersedes nothing: the inventory stands, the palette's seed was the problem.
+
+### Measured on the console, ROM c02e22c
+
+The owner's screenshots of a factory-fresh boot (2026-12-12 04:46 and 05:46) show a teal-grey
+wizard (`#a7ced6` button) while the system UI one hour later is lavender (`#c5c2ee`,
+seed `#434180`). Reproduced without a factory reset, at 07:2x, by putting the console back in
+its first-boot state: `adb shell settings put secure user_setup_complete 0`, delete
+`theme_customization_overlay_packages`, reboot. The Theme step then shows exactly the owner's
+`#a7ced6` button (sampled from a `screencap` of the bottom panel), and the SystemUI dump
+gives:
+
+    mSystemColors={0=[WallpaperColors: ff63a3ad ff63a3ad ff63a3ad h: 0]}
+    theming_defaults = ["*|TONAL_SPOT|#63a3ad"]   (aapt2 dump of the device framework-res.apk)
+
+`#63a3ad` is the teal. It comes from `vendor/lineage/overlay/common/frameworks/base/core/res/res/values/config.xml:188-190`,
+which replaces the framework `theming_defaults` array (AOSP value: `*|TONAL_SPOT|home_wallpaper`).
+While the current user is not set up, SystemUI's `ThemeOverlayController` seeds Material You
+from that array and stores the result (`ThemeOverlayController.java:563-614`, seed read at
+`:960-991`); after setup the wallpaper colour event replaces the seed with the wallpaper's own
+palette, which is why the same console was lavender later. The wizard follows the system palette
+(it is a Material 3 dynamic theme), so it showed the teal too.
+
+### Fix and its proof
+
+`overlay/defaults` (static RRO on `android`) now carries
+`theming_defaults = *|TONAL_SPOT|home_wallpaper`, the framework value, at priority 400, above
+the LineageOS framework overlay (300) and the device overlay (275). Nothing is frozen: the
+palette still follows the wallpaper in light and dark.
+
+Verified on the same console, a test RRO with that value pushed to `/vendor/overlay` (the
+overlay APK built with the tree's aapt2 against the device framework-res, signed testkey) and a
+reboot in the same de-provisioned state:
+
+    mSystemColors={0=[WallpaperColors: ff434180 ff434180 ff434180 h: 0]}
+    color_source = home_wallpaper
+    Theme step button #c4c2ea  (the system UI's own lavender, cf. #c5c2ee in the owner's shot)
+
+The test RRO was removed, `user_setup_complete` and the theme setting restored, console rebooted
+into its normal state (seed `#434180` again). `scripts/check-product.sh` now reads the built
+`AstraloidDefaultsOverlay.apk` and fails when its `theming_defaults` is not the wallpaper one,
+so a LineageOS sync that moves the seed is caught at build time. `tests/defaults/test.sh` pins
+the resource and the priority, `tests/image/test.sh` the built-APK check.
+
+Branch `fix/tk-2fa174-wizard-system-seed`, commit `8108b56`; CI `tk` 49000887393 and
+`build` 49000887383 green on that commit. Not verified: the Soong build of this branch and a
+factory reset (destructive; the de-provisioned reboot is the same SystemUI code path).
+### Console verification (2026-12-12, same ticket)
+
+Supersedes the two "not verified" clauses above: the Soong build and the rendering were checked on the console
+156ea02, ROM c02e22c, with the branch's modules built in the synced tree and pushed by `scripts/deploy-module.sh`.
+
+- Seed: `m AstraloidDefaultsOverlay` builds `/vendor/overlay/AstraloidDefaultsOverlay.apk` (aapt2 dump:
+  `"*|TONAL_SPOT|home_wallpaper"`); after the push and a reboot with `user_setup_complete=0` and
+  `theme_customization_overlay_packages` deleted, SystemUI reports
+  `mSystemColors={0=[WallpaperColors: ff434180 ff434180 ff434180 h: 0]}` and `color_source=home_wallpaper`
+  (no teal `#63a3ad` from the LineageOS array any more).
+- Wizard colours: the Theme step then draws `#c4c2ea` buttons (the system palette derived from the seed), not the
+  owner's first-boot `#a7ced6`; the Welcome step reads "Bienvenue sur Astraloid" with the logo.
+- Preview: `m AstraloidSetupWizardOverlay` builds the overlay with `res/drawable-nodpi-v4/theme_preview_wallpaper.jpg`
+  (sha256 `637e8bb2...` of the committed file, checked on the pulled APK) and the Theme step shows the midnight-blue
+  star behind the notification demo.
+- Screenshots: `/home/gabriel/TMP/astraloid-wizard-welcome-20261212.png` and
+  `/home/gabriel/TMP/astraloid-wizard-theme-step-20261212.png`.
+
+Still not verified: a factory reset (destructive; the de-provisioned reboot runs the same ThemeOverlayController branch).
 
 ## Boot animation update (tk-8e038a)
 
