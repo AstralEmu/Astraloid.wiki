@@ -56,3 +56,28 @@ multi-GiB asset.
 The two open decisions above are settled: release signing keys and an update feed on GitHub Pages,
 see [[Technique-OTA]]. A ROM zip built on 2026-12-11 measured 1318 MiB, below the part size, so it
 is published whole; the Updater cannot download parts.
+
+## Update 2026-12-12 (tk-e1dd9a): monthly whole-zip build
+
+This update supersedes everything above about parts: the ROM zip is published whole, never split
+(1.29 GiB, below the 2 GiB asset limit). `scripts/split-release.sh`, `scripts/reassemble.sh`,
+`SHA256SUMS.whole`, `ASTRALOID_RELEASE_PART_BYTES` and their tests are removed.
+
+The build runs monthly (`0 3 1 * *`). The `release` job never creates a release: it edits the latest
+human release (or the one named by `release_tag` on a manual dispatch) and adds the dated build.
+
+- `scripts/release-stage.sh <build dir> <stage dir>` verifies `SHA256SUMS`, refuses a ROM zip of 2 GiB or
+  more, keeps the zip name (it already carries the date: `lineage-<version>-<date>-<type>-<device>.zip`),
+  renames every other file `<date>-<name>` and writes `<date>-SHA256SUMS`.
+- `scripts/release-publish.sh <stage dir> <tag>` runs `gh release upload --clobber` (a rerun of the same
+  date replaces its assets), then deletes the assets of the dated builds beyond the newest 4.
+- `scripts/release-prune.sh` reads asset names on stdin and prints those to delete. Only assets named with
+  a build date are ever listed: the original assets of the release are never touched.
+  `ASTRALOID_RELEASE_KEEP` (default 4) sets how many dates stay.
+
+To install, download the ROM zip of the wanted build and check it with `<date>-SHA256SUMS`.
+
+The job stays disabled: it runs only while the `ASTRALOID_RELEASE_PUBLISH` repository variable is `true`,
+for the monthly schedule and for a manual dispatch with release signing; push builds never publish.
+The retention is tested on a fake `gh` (`tests/release/test.sh`); a real run of the job is not verified.
+

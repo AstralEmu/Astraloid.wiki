@@ -327,3 +327,23 @@ when `Android/data` was absent at the trigger; vold creates it at the emulated v
 (`system/vold/model/EmulatedVolume.cpp:439`), not ordered with `boot_completed` + `ce_available`, and a
 oneshot service is not retried. The script now waits for it (`APPLIST_WAIT`, default 120 s); the test
 stubs `sleep`. Unverified on device.
+
+## API rate limit and download cache (2026-12-12, tk-e1dd9a)
+
+`resolve-apps.sh` no longer asks the GitHub API unconditionally.
+
+- **Token.** `GITHUB_TOKEN` (else `GH_TOKEN`) authenticates the API calls: higher quota. It reaches curl through a
+  configuration file in the private work directory, never on a command line, and only for `api.github.com`
+  URLs. `astraloid` forwards `GITHUB_TOKEN` into the build container by name when the host sets it, and the
+  `rom` job sets it from the job token. A token with a space, a control character or a quote is refused.
+- **Conditional requests.** The body and the `ETag` of every API answer are stored in `APPS_CACHE_DIR` (default
+  `$XDG_CACHE_HOME/astraloid/apps`, else `$HOME/.cache/astraloid/apps`). The next request sends
+  `If-None-Match`; a `304` reuses the stored body (the pin is identical) and costs no quota with a token.
+- **Download cache.** `fetch-apps.sh` stores each verified download as `downloads/<sha256>` in the same
+  directory and restores it, after verifying the digest again, instead of downloading. A damaged entry is
+  downloaded again and replaced.
+
+`tests/apps/test.sh` covers these on a stub `curl`: no header without a token, token not on the command line,
+`GITHUB_TOKEN` over `GH_TOKEN`, a quote in the token, first run then 304, a changed ETag, an entry without its
+ETag, a cache hit without a download, and a damaged cache entry. Not verified: a real GitHub API answer.
+
