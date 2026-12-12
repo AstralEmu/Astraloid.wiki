@@ -116,3 +116,9 @@ Files: `$HOME/thor-astraloid-031949a/` (zip, five images, `SHA256SUMS`). Not ins
 | D15 Shizuku integrated and active by default, without user setup (thedjchi fork) | DONE-UNVERIFIED | branch `fix/tk-f9f972-shizuku`; `overlay/apps/astraloid-shizuku.{rc,sh}`, default grant, Settings tile, launcher patch; live on the console with the same files installed by hand: init service running as `shell` after a cold boot, Obtainium `GRANTED_BY_DEFAULT`, binder reachable; no ROM build yet |
 
 
+
+## 2026-12-12 - Shizuku fork phase 1 study (tk-f9f972)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Integrate the thedjchi/Shizuku fork (persistent) so Obtainium installs as Google Play and updates silently; check the licences | PHASE 1 STUDY DONE, no ROM code changed: the licence/rename question and the phase 2 design are open | [[apps]] section "Shizuku fork: phase 1 study, quoted evidence" (origin/master), ticket tk-f9f972 notes |

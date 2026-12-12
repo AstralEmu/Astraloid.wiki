@@ -38,6 +38,7 @@
 | 2026-12-11 | The agent may create the release signing keys, at the default location (`~/.android-certs`). Supersedes the 2026-12-10 row "no secret is created by the agent". | The owner wants to find them easily. |
 | 2026-12-11 | The Magisk module is the established design: adapt it, never reinvent it. For every bug, compare with the module first and remove the port's divergence. | Owner order after a service rewrite where one added permission was the cause (tk-42130c). |
 | 2026-12-11 | No notification appears in the shade for a background service of the ROM. | Owner order, stated several times. |
+| 2026-12-12 | Shizuku for Obtainium is the `thedjchi/Shizuku` fork, chosen on purpose as a persistent fork, set up by default; the server runs from init as the shell uid and Obtainium gets `moe.shizuku.manager.permission.API_V23` through `default-permissions`. Phase 1 study only, no code; the licence call (upstream README forbids the name and the application id) and the phase 2 design stay open. | Owner order 2026-12-12: Obtainium must install pretending to be Google Play and update silently, with no setup by hand. |
 
 ## 2026-12-11, release and updates (owner, restated after a question that should not have been asked)
 
