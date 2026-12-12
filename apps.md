@@ -389,3 +389,82 @@ when `Android/data` was absent at the trigger; vold creates it at the emulated v
 (`system/vold/model/EmulatedVolume.cpp:439`), not ordered with `boot_completed` + `ce_available`, and a
 oneshot service is not retried. The script now waits for it (`APPLIST_WAIT`, default 120 s); the test
 stubs `sleep`. Unverified on device.
+
+## Shizuku fork study (tk-f9f972, phase 1)
+
+Study only, no code changed. Sources read on 2026-12-12: README.md, LICENSE, SECURITY.md,
+.gitmodules, manager/build.gradle, AndroidManifest.xml, ShizukuReceiverStarter.kt,
+AdbStartWorker.kt, starter.cpp, ShizukuConfigManager.java, ShizukuService.java,
+ShizukuSettings.java, .github/workflows/app.yml of https://github.com/thedjchi/Shizuku
+(raw files at master) and the releases API. Items marked UNVERIFIED are analysis, not read in a source.
+
+### 1. Licences
+
+- Fork: README "All code files in this project are licensed under Apache 2.0" and LICENSE is the
+  stock Apache License 2.0 text with the appendix placeholders unfilled ("Copyright [yyyy] [name of copyright owner]").
+  No NOTICE file at the root (tree listing).
+- Upstream RikkaApps/Shizuku: same sentence "All code files in this project are licensed under Apache 2.0", plus a
+  trademark-style restriction under "Apache 2.0 section 6": "You are FORBIDDEN to use `Shizuku` as app name or use
+  `moe.shizuku.privileged.api` as application id or declare `moe.shizuku.manager.permission.*` permission." and the
+  launcher icons only to display Shizuku itself. The fork README does not repeat it but ships the same application id.
+- Bundled parts: the API module is a submodule (.gitmodules -> thedjchi/Shizuku-API); its LICENSE starts
+  "MIT License / Copyright (c) 2021 RikkaW". Dependencies (build.gradle): libsu 6.0.0, okhttp 4.12.0, bouncycastle
+  bcpkix 1.80, androidx, material, rikkax, hiddenapibypass 6.1, ARSCLib, vvb2060 boringssl, lsposed libcxx.
+  Their licences were NOT read (UNVERIFIED); dependenciesInfo.includeInApk=false, so the APK carries no notice list.
+- Redistribution inside a ROM: Apache-2.0 section 4 allows it if the licence text is given and notices kept. Ship the
+  unmodified fork release APK (no rebuild, no rename: the section 6 restriction targets forks that rename or rebuild
+  under the id). Add the Apache-2.0 text, the MIT notice of the API and the dependency notices to the ROM notices
+  page (same pattern as media-notices). Not legal advice.
+
+### 2. Start after each boot
+
+- README: "More robust start on boot: waits for a Wi-Fi connection before starting the Shizuku service"; "Start on boot:
+  Available only when using Wireless Debugging or Root mode".
+- BootCompleteReceiver is declared android:enabled="false" in the manifest, so start-on-boot is off until the app
+  enables it (settings KEY_START_ON_BOOT). Default: UNVERIFIED for the preference; the receiver default is off.
+- Root mode: ShizukuReceiverStarter.rootStart -> Shell.cmd(Starter.internalCommand) via libsu, needs su ("if (!Shell.getShell().isRoot) return").
+- ADB mode (Android 11+, TV, or tcp port set): needs WRITE_SECURE_SETTINGS ("if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) == GRANTED) AdbStartWorker.enqueue else showPermissionErrorNotification").
+  The worker does Settings.Global.putInt(ADB_ENABLED, 1), then uses tcp port from service.adb.tcp.port / persist.adb.tcp.port
+  if > 0, else mDNS discovery of the wireless-debugging TLS port (needs Wi-Fi, 15 s timeout, unlock notification if keyguard).
+  It connects to adbd as a client: adb pairing/authorisation of the app key is required once (AdbPairing*). tcp mode default: getBoolean(KEY_TCP_MODE, true).
+- So after a reboot it needs: Wi-Fi (unless a tcp port is preset), adbd, a previously authorised adb key, WRITE_SECURE_SETTINGS. It does not work with no network and no root.
+
+### 3. init as uid shell on LineageOS 24 (analysis, UNVERIFIED on device)
+
+- starter.cpp: "if (uid != 0 && uid != 2000) fatal: run Shizuku from non root nor adb user". uid 2000 is shell. The command is
+  `<nativeLibraryDir>/libshizuku.so --apk=<base.apk>` (Starter.kt: internalCommand = "$userCommand --apk=${app.applicationInfo.sourceDir}").
+  For uid 0 it additionally requires the su domain to allow untrusted_app binder call/transfer.
+- An init.rc service (user shell, group shell, oneshot, seclabel u:r:shell:s0) running libshizuku.so is the only boot path with no Wi-Fi/adb/root.
+  Needs: a sepolicy rule allowing init to enter the shell domain for that exec, exec of the lib from priv-app (system_file), and a stable path
+  (system priv-app lib dir, not /data/app). Must be built and tested on the device; nothing in the fork provides it. LOS 24 = Android 17
+  (inference from LOS 23 = Android 16); the fork has Android17Compat and README release note "Android 17 support".
+- rish: manager/src/main/assets/rish is a sh wrapper running app_process with rish_shizuku.dex and needs RISH_APPLICATION_ID / MANAGER_APPLICATION_ID; irrelevant to server start.
+- Authorisation: the permission is the runtime permission moe.shizuku.manager.permission.API_V23 (protectionLevel dangerous).
+  ShizukuConfigManager at load: for every installed package requesting it, allowed = checkPermission(...) == GRANTED (updateLocked with FLAG_ALLOWED).
+  getFlagsForUidInternal also returns FLAG_ALLOWED from the runtime grant. Store of flags: /data/user_de/0/com.android.shell/shizuku.json
+  (uid + flags + packages, keyed by uid, entries dropped if the uid is gone), runtime grant in the system runtime-permission store.
+  Pre-grant for Obtainium by default: a default-permissions exception for dev.imranr.obtainium / moe.shizuku.manager.permission.API_V23, like
+  overlay/apps/default-permissions-obtainium.xml does for POST_NOTIFICATIONS. UNVERIFIED: requires Obtainium to request the permission in its manifest
+  (Shizuku API consumer) and Shizuku installed (declaring the permission) at grant time.
+- "Install pretending Google Play" is not a Shizuku feature in what was read; it is Obtainium's installer setting. UNVERIFIED.
+
+### 4. Release assets and version rule
+
+- Releases API: v13.7.0-thedjchi (prerelease=false, latest, 2026-07-02) asset "shizuku-v13.7.0-thedjchi.apk" 3653986 bytes;
+  v13.6.0.r1318-thedjchi, v13.6.0.r1311-thedjchi (stable); v13.6.0.r1349-thedjchi-beta (prerelease=true). One universal APK, no ABI in the name.
+- Pattern for apps.sources: ASSET_PATTERN='shizuku-{tag}.apk', resolve the latest non-prerelease (releases/latest excludes prereleases). No {abi}.
+- Package id: applicationId = "moe.shizuku.privileged.api" (same as upstream). Signed with the maintainer key (signing.gradle); upstream APK has a different key, they cannot be swapped without uninstall.
+- Risk: README "I'm pausing maintenance for the time being"; last release 2026-07-02; Android 17 support only in 13.7.0.
+- app.yml attests build provenance ("Attest Build Provenance"), README claims reproducible builds.
+
+### 5. Security impact
+
+- SECURITY.md: "Shizuku provides access to ADB-level and/or root-level privileges". An approved app can call any system binder with the
+  server uid (shell 2000, or root 0 in root mode) through ShizukuBinderWrapper: pm/am/settings-level actions, silent install/uninstall,
+  grant runtime permissions, read other apps' data allowed to shell. Approval is per uid, persisted, no expiry.
+- Fork extras on the device: WRITE_SECURE_SETTINGS held by the manager, toggles ADB_ENABLED and wireless debugging on its own;
+  KEY_TCP_MODE default true (adb tcpip, port 5555): adbd listens on TCP after start, auth still by adb keys. REQUEST_INSTALL/DELETE_PACKAGES, INTERNET.
+  Exported components without permission: BinderRequestReceiver (REQUEST_BINDER), ManualStartReceiver / ManualStopReceiver (${applicationId}.START/STOP).
+  Whether they check the auth_token (ShizukuSettings line 123) was not read. Accessibility service AdbPairingAccessibilityService is exported behind BIND_ACCESSIBILITY_SERVICE.
+- Pre-granting API_V23 to Obtainium gives it shell-level power on every boot with no prompt: the update path becomes a full privilege path;
+  Obtainium compromise = shell compromise. Keep the grant to that one package, no root mode, no tcp mode by default (to be decided).
