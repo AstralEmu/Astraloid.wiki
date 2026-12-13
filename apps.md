@@ -755,3 +755,32 @@ file, its file_contexts lines and the eight named exemptions, applies the patch
 to `tests/apps/fixtures/private-file-contexts` and refuses a truncated copy;
 `bash tests/test.sh` returns 0. The ROM run on flow `8e160ce` is the remaining
 proof.
+
+## File contexts test data (2026-12-13, tk-b4a0ab)
+
+ROM run 49040989135 failed at `plat_file_contexts_data_test`:
+`checkfc -t system/sepolicy/private/file_contexts
+system/sepolicy/contexts/file_contexts_test_data` warned "No matches for
+(/system_ext/bin/astraloid-applist, u:object_r:astraloid_applist_exec:s0)" and
+the same for `astraloid-obtainium-prefs`, then "No test entries were found for
+the contexts above. You may need to update
+system/sepolicy/contexts/file_contexts_test_data". The patch added the two
+lines to `private/file_contexts`, but the platform test data still lists no
+entry for those paths.
+
+`overlay/apps/sepolicy/domain-applist.patch` now adds both lines to
+`contexts/file_contexts_test_data` as well, with the file's own column width
+(the path padded to 66 columns). It stays the output of `git diff` on the
+synced tree, so the hunk context is the real upstream text.
+`tests/apps/test.sh` applies it to
+`tests/apps/fixtures/file-contexts-test-data`, an exact excerpt of the
+upstream lines 509-514, checks both entries, and, when the synced tree and its
+`checkfc` exist, replays the platform check on a patched copy of the five
+files the patch touches. `restore_appdata_neverallows` (`scripts/lib.sh`)
+now restores `contexts/file_contexts_test_data` with the other files before a
+sync, and the test proves the restore.
+
+Proof: `checkfc -t` with the upstream test data and the patched
+`private/file_contexts` returns 2 with exactly the two warnings of the ROM
+run; with the patched test data it returns 0 and prints nothing. ROM run
+pending.
