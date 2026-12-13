@@ -154,3 +154,51 @@ A branch merged into `flow` is deleted automatically, so branches and worktrees 
 - Tested by `tests/prune/test.sh` on a throwaway repository and a bare remote: merged branch deleted,
   unmerged kept, dirty worktree kept, protected names kept, dry run deletes nothing. The workflow itself
   has not run yet.
+
+
+## Update 2026-12-13 (tk-5a2e54): a green branch merges itself
+
+The eight green pull requests the owner asked about stayed open because two
+conditions kept the merge away from the job: the auto-merge job ran only when the
+repository variable `TK_AUTO_MERGE` was the string `true`, and `tk ci <branch>
+merge` refuses to merge a public GitHub repository itself ("merge left to a
+human", run 49111595235).
+
+- The job is now **on by default**; `TK_AUTO_MERGE=false` is the off switch.
+- Its first step still runs `tk ci <ref> merge --sha <sha>`: it opens the pull
+  request, reads every check of the exact commit and moves the ticket.
+- A second step merges that pull request through the REST API
+  (`PUT /repos/<repo>/pulls/<n>/merge`) with `"sha": <tested sha>`, so a branch
+  that moved after the tests is refused rather than merged untested. HTTP 409
+  (GitHub still computing mergeability) is retried; any other answer, or a missing
+  pull request, fails the job loud.
+- Prerequisite, owner setting: *Settings > Actions > General > Allow GitHub Actions
+  to create and approve pull requests*. Without it tk cannot open the pull
+  request and the job fails at the lookup.
+- Proof (live): branch `fix/tk-5a2e54-auto-merge-public`, `608a43c`, CI green, the job
+  itself produced `c152175 Merge pull request #36 from AstralEmu/fix/tk-5a2e54-auto-merge-public`
+  on `flow`. `tests/test.sh` asserts the lookup, the merge call and both loud failures.
+
+
+## Update 2026-12-13 (tk-5a2e54): a green branch merges itself
+
+The eight green pull requests the owner asked about stayed open because two
+conditions kept the merge away from the job: the auto-merge job ran only when the
+repository variable `TK_AUTO_MERGE` was the string `true`, and `tk ci <branch>
+merge` refuses to merge a public GitHub repository itself ("merge left to a
+human", run 49111595235).
+
+- The job is now on by default; `TK_AUTO_MERGE=false` is the off switch.
+- Its first step still runs `tk ci <ref> merge --sha <sha>`: it opens the pull
+  request, reads every check of the exact commit and moves the ticket.
+- A second step merges that pull request through the REST API
+  (`PUT /repos/<repo>/pulls/<n>/merge`) with `"sha": <tested sha>`, so a branch
+  that moved after the tests is refused rather than merged untested. HTTP 409
+  (GitHub still computing mergeability) is retried; any other answer, or a missing
+  pull request, fails the job loud.
+- Prerequisite, owner setting: Settings > Actions > General > Allow GitHub Actions
+  to create and approve pull requests. Without it tk cannot open the pull request
+  and the job fails at the lookup.
+- Proof (live): branch `fix/tk-5a2e54-auto-merge-public`, `608a43c`, CI green, the job
+  itself produced `c152175 Merge pull request #36 from AstralEmu/fix/tk-5a2e54-auto-merge-public`
+  on `flow`. `tests/test.sh` asserts the lookup, the merge call and both loud failures.
