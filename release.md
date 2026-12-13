@@ -92,3 +92,16 @@ build, keeps the original assets and the 4 newest dated builds. Proof: `tests/re
 asserts the default and the whole sequence against a stub `curl`; `bash tests/test.sh` and
 `scripts/lint.sh` exit 0. Not proven: a real publication (needs the runner's release keys), and
 the Pages feed still needs Settings > Pages > Source = GitHub Actions.
+
+### 2026-12-13: the upload host (run 49118981453)
+
+The first real run of the enabled job created/published the channel release `astraloid`, staged
+the build and built the feed, then died at "Add the build to the release": `curl: (22) ... 404`.
+
+Cause, proven: release assets are uploaded to `uploads.github.com`, not to `api.github.com`;
+the same path on the API host answers 404. `scripts/release-publish.sh` now has an
+`upload_call` to `https://uploads.github.com/repos/$GH_REPO/...` (the token still travels in the
+private curl config), each asset upload fails loud, and `tests/release/test.sh` asserts the
+upload host and refuses the API host for uploads. Branch `fix/tk-e1dd9a-upload-host`
+(`e5edb21`), merged by the auto-merge job (flow `3a8b9f2`). Not yet proven: a publication that
+finishes (needs the next ROM run).
