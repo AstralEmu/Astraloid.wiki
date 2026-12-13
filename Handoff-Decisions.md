@@ -70,3 +70,12 @@ Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
 | Date | Decision | Why |
 | --- | --- | --- |
 | 2026-12-13 | The portable-storage context= applies to btrfs only; ntfs3 gets a private type in `sdcard_type` through genfscon and is mounted without context=. | vold may not relabel the unlabeled superblock an ntfs3 mount starts from (the type has no fs_use or genfs entry); genfscon needs no relabel and matches vfat and exfat. |
+
+
+## 2026-12-13, CI: merge and release without the owner (owner order, repeated)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-13 | The auto-merge job runs on every ticket branch by default; `TK_AUTO_MERGE=false` is the only off switch. It opens the pull request and merges it pinned to the tested sha, then deletes the branch. | The owner asked why eight green pull requests were waiting; the job needed a repository variable that only the owner can set, and tk refuses to merge a public repository itself. |
+| 2026-12-13 | Release publishing runs by default for the monthly build and a release-signed dispatch; `ASTRALOID_RELEASE_PUBLISH=false` disables it; the channel release `astraloid` is created once and edited afterwards. | Owner order: releases and the OTA page. The variable made a validated feature wait on a manual setting. |
+| 2026-12-13 | A branch this job merged is deleted by the job itself. | A push made with the job token starts no workflow, so the cleanup job never saw those merges and branches piled up. |
