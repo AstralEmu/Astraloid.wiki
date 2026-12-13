@@ -187,3 +187,29 @@ Supersedes the sentence of the kernel section that says `vold` cannot mount btrf
 - Unverified: the Soong build, a real btrfs or NTFS volume, a volume left dirty by
   Windows, write access through the FUSE layer.
 
+## 2026-12-13 - correction: ntfs3 label (tk-dd0d7d, second pass)
+
+The section above ("btrfs and NTFS volumes") says both mounts take
+`context=u:object_r:sdcard_posix:s0`. That holds for btrfs only:
+
+- btrfs is an xattr filesystem mapped to labeledfs (`system/sepolicy/private/fs_use:8`),
+  so vold's `relabelfrom` on labeledfs and `relabelto` on sdcard_posix (device
+  policy, `device/lineage/sepolicy/common/private/vold.te:10-11`) let the context=
+  mount relabel the superblock.
+- ntfs3 has no fs_use or genfs entry and no xattr handler. `selinux_sb_alloc`
+  starts the superblock as unlabeled (`security/selinux/hooks.c`, sid =
+  `SECINITSID_UNLABELED`), and the context= relabel checks `relabelfrom` on that
+  label (`may_context_mount_sb_relabel`, hooks.c:419-435); only init and recovery
+  are granted `unlabeled:filesystem`, not vold. The mount would be denied EACCES.
+- ntfs3 is therefore labelled by genfscon with its own type: `astraloid_ntfs3`,
+  declared in `overlay/sepolicy/astraloid_filesystems.te` as
+  `sdcard_type, fs_type, mlstrustedobject` (a private type, outside the frozen
+  public API). vold's existing `{ sdcard_type fuse }:filesystem` mount grant covers
+  it, the mount takes no context=, and the FUSE daemon reaches the files as for
+  vfat and exfat.
+
+Checks at the branch tip: `bash tests/test.sh` rc0, `scripts/lint.sh` rc0,
+`git apply --check` on the synced `system/vold`, and
+`clang++ -fsyntax-only -std=c++17 -Wall -Wextra -Werror` on both new sources.
+Unverified: the Soong build and a real volume, as above.
+

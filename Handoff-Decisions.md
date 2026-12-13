@@ -62,3 +62,11 @@
 | 2026-12-12 | Shizuku ships active by default: the thedjchi fork, started by an init service as the shell user, no launcher icon, reachable from the Android Settings homepage. | An emulation console needs a store that installs and updates silently; the fork survives reboots and the user must not set it up at each boot. |
 | 2026-12-12 | Obtainium's Shizuku permission (`moe.shizuku.manager.permission.API_V23`) is granted by default, `fixed="false"` (revocable). | Owner pre-authorised Obtainium; the grant stays scoped to that package and revocable. |
 | 2026-12-12 | The fork is used on purpose, not upstream Shizuku. | Owner chose the persistent fork. |
+
+### Correction 2026-12-13 (tk-dd0d7d)
+
+Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-13 | The portable-storage context= applies to btrfs only; ntfs3 gets a private type in `sdcard_type` through genfscon and is mounted without context=. | vold may not relabel the unlabeled superblock an ntfs3 mount starts from (the type has no fs_use or genfs entry); genfscon needs no relabel and matches vfat and exfat. |
