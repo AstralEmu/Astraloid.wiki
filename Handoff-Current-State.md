@@ -279,3 +279,21 @@ reinstalled ROM lost it.
   tk-d77582; the flow tip now passes `bash tests/test.sh` and `scripts/lint.sh` on this host.
 - ROM runs queued: 49109192391 (flow 27980ea, in progress), 49112297822 (854ceec),
   49118981453 (07dc58a, the one that should publish). Console still on `c3da41e`.
+
+## 2026-12-13 21:50Z - gesture navigation on the bottom panel (tk-5b08c5)
+
+- Branch `fix/tk-5b08c5-gesture-bottom` from `origin/flow` `2f41d3a`. Cause: the
+  connected-display Taskbar takes `THREE_BUTTONS` because Launcher3's `WindowManagerProxy`
+  and `TaskbarActivityContext` force it for every non-default display, and SystemUI gives a
+  back gesture handler only to displays that support desktop mode.
+- Two patches through the build-time mechanism: `overlay/branding/launcher/navigation-mode-secondary-display.patch`
+  (launcher, sorted with the others) and `overlay/branding/framework/edge-back-internal-display.patch`
+  (framework, sorted with the wallpaper patch).
+- `patch_wallpaper_offset`/`restore_wallpaper_offset` became `patch_framework`/`restore_framework`:
+  they apply and undo every patch of `overlay/branding/framework`, and the restore reads the
+  file list from the patch headers so the rest of `frameworks/base` is left alone.
+- Verified: both patches apply to the tree HEAD, the four patched sources compile (javac with
+  the Soong Launcher3 and SystemUI classpaths; Kotlin 2.2.0 compiler), tests and lint green.
+  Not verified: Soong ROM build and the console. Details: [[Technique-Displays]].
+- Merged in `flow` (`96ac919`, PR #49); CI on the fix commit `10cf995`: build run
+  49169090018 success, tk run 49169090104 success. Branch and worktree still present locally.

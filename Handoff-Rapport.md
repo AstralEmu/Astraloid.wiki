@@ -190,9 +190,44 @@ portable-storage context= option, which vold may not apply to an ntfs3 superbloc
 | Host test toolchain green on flow | DONE-PROVEN | tk-d77582: SC2337 in three test scripts; flow `e7cfd89` passes `bash tests/test.sh` and `scripts/lint.sh` on this host |
 | L1 cleanup | DONE-PROVEN | 13 merged remote branches deleted by hand, 34 local branches and their clean worktrees pruned (`scripts/prune-merged.sh --apply`); 8 branches left on purpose (unmerged or no commit of their own) |
 
+
+## 2026-12-13 21:30Z - owner QCM on the console, fixes and the night ROM
+
+The owner tested the running ROM (07dc58a) item by item; each line carries his
+verdict. QCM = the two-choice list he asked for.
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Assistant opens by itself on the lock screen (tk-bfe1ef) | DONE-PROVEN | owner: fixed; note on the ticket |
+| Panel after a dream with the panel open comes back blank (tk-bfe1ef, second bug) | DONE-PROVEN | owner: fixed (15d0b21) |
+| Controls and gauges: brightness, LEDs, triggers, fan, GPU/FPS, current app (tk-e4c55a) | DONE-PROVEN | owner: fixed |
+| OLED Repair removed (tk-1338b7) | DONE-PROVEN | owner: gone |
+| No permanent assistant notification (tk-42130c) | DONE-PROVEN | owner: fixed |
+| Bottom wallpaper centred (tk-ea77a6) | DONE-PROVEN | owner: fixed |
+| Obtainium: no popup, list filled with its categories (tk-b4a0ab, tk-68aa8f) | DONE-PROVEN | owner: fixed |
+| Boot animation (tk-8e038a) | DONE-PROVEN | owner: fixed |
+| Setup wizard colours on every boot (tk-79df4f, tk-6e7653) | DONE-PROVEN | owner: colours right, live overlay of the reverted build |
+| Mapping profiles all show the same config (tk-c1fb85) | DONE-UNVERIFIED: fix merged in `flow` (PR #46, `1d71163`) | cause: every save copied the active slot into `pkg.json`, which is the default profile; the picked slot now goes to `<pkg>.slot` and the engine loads it (`readProfileFile`). `tests/assistant/test.sh`, `tests/test.sh`, lint, javac green |
+| Focus lock "auto" broken (tk-617240) | DONE-UNVERIFIED: branch `fix/tk-617240-focus-auto` `1ab6302` | cause: the lock skipped virtual input devices, and with a layout loaded the game only sees "Thor Virtual Gamepad"; virtual pads are bound now |
+| Shizuku row has no card or icon in Settings (tk-f9f972) | DONE-UNVERIFIED: merged in `flow` (PR #47, `bc0ca86`) | cause: the tile declared no group key, so DashboardFragment put it straight on the screen; it joins `top_level_system_info_category`, checked against the synced Settings layout |
+| Gestures never active on the bottom screen (tk-5b08c5) | DONE-UNVERIFIED: fix merged in `flow` (PR #49, `96ac919`); the 21:50Z section below carries the fix | `DesktopExperienceFlags.java:131` (taskbar on connected displays, on by default) makes `NavigationBarControllerImpl.java:425-429` skip the navigation bar of a non-default display; the gesture mode only drives the default display. Needs the console to tell a Taskbar from a NavigationBar on display 1 before a patch is written |
+| btrfs SD card not mounted (tk-b611d1) | BLOCKED-OWNER | the card carries `compat_ro` block-group-tree (0x8), a 6.1 feature the 5.15 kernel lacks; a hand backport touches the on-disk extent tree and cannot be proven without the console. Routes: convert the card once (`btrfstune --convert-from-block-group-tree`, after a backup) or bump the kernel |
+| Primary screen: games and gamepad (tk-33569a) | HELD BY OWNER | owner: not tested, he will set his games up first |
+| Recovery freezes when left idle (tk-d10400) | IN-PROGRESS | console in recovery since 21:48 but `adb devices` says `unauthorized`; the owner has to pick Advanced > Enable ADB before idle for the capture |
+| Final ROM of the night | SCHEDULED | cron 05:30 dispatches `build.yml --ref flow -f signing=release`; `flow` holds the profile, Shizuku row and colour fixes |
+
+Also closed on proof, not on the owner's word: tk-a7ec93 and tk-c9fbc0 (both
+commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
+
 ## 2026-12-13 19:15Z - first publication attempts
 
 | Demand | State | Proof |
 | --- | --- | --- |
 | Release on GitHub with the ROM (tk-e1dd9a) | IN-PROGRESS | run 49137044705: `rom` success in 1h52m47s, 8 assets published, zip upload out of memory; fixed (PR #42), run 49151919491 queued |
-| OTA feed on GitHub Pages | BLOCKED | Pages answers 404; owner setting Settings > Pages > Source = GitHub Actions |
+| OTA feed on GitHub Pages | BLOCKED | Pages answers 404; owner setting Settings > Pages > Source = GitHub Actions (corrected 2026-12-13 21:40Z: the owner had enabled Pages days ago; the 404 is the absence of any successful deploy, because run 49137044705 failed at `release` and `pages` was skipped; `gh run view 49137044705 --json jobs` -> release failure, pages skipped) |
+
+## 2026-12-13 21:50Z - gesture navigation on the bottom panel (tk-5b08c5)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Gesture navigation active on the bottom screen too (owner live test 2026-12-13) | DONE-UNVERIFIED: merged in `flow` (PR #49, `96ac919`), no ROM, no flash | cause proven on console 156ea02 (`CP2A.260605.016`): display 1 `Taskbar` window `fillx96`, `navigationBars` inset `bottom=96` against 48 on display 0, `Taskbar at display 1 mNavMode=THREE_BUTTONS` against `NO_BUTTON` on display 0, `DisplayController.Info (displayId=1) navigationMode=THREE_BUTTONS`, and `EdgeBackGestureHandler` holding only `displayId=0`. Fix: `overlay/branding/launcher/navigation-mode-secondary-display.patch` (external-display test becomes `Display.TYPE_INTERNAL`, taskbar follows the device mode, overlay refresh covers every display) and `overlay/branding/framework/edge-back-internal-display.patch` (back gesture on a built-in display outside desktop mode), applied by `patch_launcher` and the new generic `patch_framework`. Both patches `git apply --check` clean on the synced tree HEAD; the four patched sources compile with the tree's javac and Kotlin 2.2.0 against the Soong classpaths; `tests/branding/test.sh`, `tests/test.sh`, `scripts/lint.sh` green; cause and expectations in [[Technique-Displays]] |

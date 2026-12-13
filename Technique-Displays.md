@@ -85,3 +85,77 @@ it (after boot, after a touch on the bottom, or without any touch), and in that 
 
     adb shell dumpsys window | grep -E 'mTopFocusedDisplayId|mCurrentFocus'
     adb shell dumpsys input | grep -E 'FocusedDisplayId|AssociatedDisplay'
+
+## Gesture navigation on the bottom panel (tk-5b08c5, 2026-12-13)
+
+Status: **cause proven in the sources and on the console, fix merged into `flow` (PR #49, `96ac919`), nothing flashed**.
+Owner report 2026-12-13: gesture navigation works on the top screen, never on the bottom one,
+which keeps its three-button bar (the 96 px inset of tk-f30e33 b).
+
+### What the console shows
+
+Console 156ea02, build `CP2A.260605.016` (incremental `1797173722`), read-only on 2026-12-13:
+
+| Fact | Command and value |
+| --- | --- |
+| The device is in gesture mode | `settings get secure navigation_mode` -> `2`; `cmd overlay list` -> `[x] com.android.internal.systemui.navbar.gestural` |
+| The bottom panel's bar is a Taskbar | `dumpsys window displays`: display 1 `mNavigationBar=Window{... Taskbar}`, `mHasBottomNavigationBar=true` |
+| It is laid out as three-button | display 1 `InsetsSource type=navigationBars frame=[0,984][1240,1080]`, `mInsetsHint=...bottom=96`, flags empty; display 0 has `bottom=48` and `flags=SUPPRESS_SCRIM|ANIMATE_RESIZING` |
+| The taskbar itself took three-button mode | `dumpsys activity service com.android.launcher3/com.android.quickstep.TouchInteractionService`: `Taskbar at display 1` `mNavMode=THREE_BUTTONS`, `mWindowLayoutParams.height=96px`; `Taskbar at display 0` `mNavMode=NO_BUTTON`, `height=48px` |
+| The per-display information says the same | same dump, `DisplayController.Info (displayId=1)` -> `navigationMode=THREE_BUTTONS`; display 0 -> `NO_BUTTON` |
+| No back gesture on the bottom panel | `dumpsys activity service com.android.systemui/.SystemUIService`, `EdgeBackGestureHandler.mDisplayBackGestureHandlers` lists only `DisplayBackGestureHandler (displayId=0)` |
+
+The bar the owner sees is therefore the connected-display Taskbar in three-button mode, not a
+SystemUI NavigationBar: `NavigationBarControllerImpl.createNavigationBar` returns early for a
+non-default display while `ENABLE_TASKBAR_CONNECTED_DISPLAYS` is on
+(`NavigationBarControllerImpl.java:422-429`; the flag is true in
+`DesktopExperienceFlags.java:131` and `device_config list` confirms
+`lse_desktop_experience/com.android.window.flags.enable_taskbar_connected_displays=true`).
+
+### Where the mode is lost
+
+| Step | Proof in the synced tree |
+| --- | --- |
+| Launcher3 forces three-button navigation on every display but the default | `packages/apps/Launcher3/src/com/android/launcher3/util/window/WindowManagerProxy.java:518-523`: `getNavigationMode` returns `NavigationMode.THREE_BUTTONS` when `displayId != DEFAULT_DISPLAY`, although the `config_navBarInteractionMode` resource is device-wide (gestural overlay = 2) |
+| The taskbar hardcodes it a second time | `.../taskbar/TaskbarActivityContext.java:537-540`: `isPrimaryDisplay() ? DisplayController.getNavigationMode(this) : THREE_BUTTONS` |
+| A runtime switch would not reach the bottom panel | `src/com/android/launcher3/display/DisplayControllerImpl.kt:57-59`: the overlay-change callback refreshes `Display.DEFAULT_DISPLAY` only |
+| SystemUI refuses a back gesture handler on a non-desktop display | `frameworks/base/packages/SystemUI/src/com/android/systemui/navigationbar/gestural/EdgeBackGestureHandler.java:724-729`: `onDisplayAddSystemDecorations` returns when `isDesktopModeSupportedOnDisplay` is false, which is the case of an internal display that cannot host desktops |
+
+The touch side is already wired: the quickstep dump shows an `InputMonitorResource` for
+`displayId=1` next to `displayId=0`, so the swipe monitor exists; its device state reads the
+same per-display `navigationMode=THREE_BUTTONS`, and `TouchInteractionHandler.onInputEvent`
+then takes the three-button path.
+
+### The fix, through the existing patch mechanism
+
+- `overlay/branding/launcher/navigation-mode-secondary-display.patch` (applied by
+  `patch_launcher`, every patch of the directory in sorted order): the external-display test
+  becomes `display.getType() != Display.TYPE_INTERNAL` in `WindowManagerProxy`, the taskbar
+  returns `DisplayController.getNavigationMode(this)` on every display, the interface comment
+  follows, and the overlay refresh covers every connected display. A built-in panel therefore
+  reports the device mode; an external display keeps three buttons, as upstream intends.
+- `overlay/branding/framework/edge-back-internal-display.patch` (applied by
+  `patch_framework`, every patch of `overlay/branding/framework` in sorted order): a built-in
+  display gets a `DisplayBackGestureHandler` even when desktop mode is not supported on it; an
+  external display still requires desktop mode. `restore_framework` undoes both framework
+  patches before a sync.
+
+### What is proven, what is not
+
+Proven on this host: both patches apply to the HEAD revision of the files they touch
+(`git apply --check`, also asserted by `tests/branding/test.sh`); the four patched sources
+compile with the tree's own toolchain and Soong classpaths (Launcher3 javac response
+classpath and `Launcher3QuickStepLib.jar`, SystemUI `SystemUI-core.jar.classpath` and
+`SystemUI-core.jar`, Kotlin 2.2.0 `kotlin-compiler-embeddable`), no error; `bash
+tests/branding/test.sh`, `bash tests/test.sh` and `scripts/lint.sh` exit 0.
+
+Merged: commit `10cf995` on `fix/tk-5b08c5-gesture-bottom`, merged into `flow` as PR #49
+(`96ac919`); CI on that exact commit: build run 49169090018 success, tk run 49169090104
+success (event=push, headBranch=fix/tk-5b08c5-gesture-bottom). Rerun on the merged branch
+before the push: `bash tests/test.sh` -> "tests passed", `bash scripts/lint.sh` -> exit 0.
+
+Not proven: the Soong build of the whole ROM (the orchestrator dispatches it) and the
+behaviour on the console after a flash. Expected after flashing: display 1
+`mNavMode=NO_BUTTON`, no back/home/recents buttons on the bottom panel, a gesture handle, the
+`navigationBars` inset at the gesture size instead of 96 px, and a
+`DisplayBackGestureHandler (displayId=1)` entry. Check with the same three dumps above.
