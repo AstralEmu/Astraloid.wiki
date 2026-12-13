@@ -105,3 +105,10 @@ private curl config), each asset upload fails loud, and `tests/release/test.sh` 
 upload host and refuses the API host for uploads. Branch `fix/tk-e1dd9a-upload-host`
 (`e5edb21`), merged by the auto-merge job (flow `3a8b9f2`). Not yet proven: a publication that
 finishes (needs the next ROM run).
+
+### 2026-12-13: the zip upload (run 49137044705)
+
+Eight assets were published, then the ROM zip failed: `curl: option --data-binary: out of memory`.
+Reproduced with curl 8.5.0 (`ubuntu:24.04`): `--data-binary` fails on a 1396943737 byte file,
+`--upload-file` sends every byte. The script now streams with `--upload-file` (PR #42, flow
+`0df0dc3`). Not yet proven on the runner: run 49151919491.
