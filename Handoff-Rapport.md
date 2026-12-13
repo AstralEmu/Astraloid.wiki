@@ -178,3 +178,14 @@ portable-storage context= option, which vold may not apply to an ntfs3 superbloc
 [[Handoff-Current-State]], correction section; branch tip `c731f7d` on
 `fix/tk-dd0d7d-vold-btrfs`.
 
+
+## 2026-12-13 14:00Z - the 8 green PRs, auto-merge and release on by default (owner question)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Merge the 8 green pull requests (owner: "pourquoi il y a 8 pr verte non merge ?") | DONE-PROVEN | cause: the auto-merge job needed `vars.TK_AUTO_MERGE == 'true'` and `tk ci merge` refuses a public repository ("merge left to a human", run 49111595235); merged by hand into `flow` `854ceec` (tk-e1dd9a, tk-f9f972, tk-b611d1, tk-b4a0ab, tk-aea9df, tk-3fd0c1, tk-42130c, tk-68aa8f), 0 open PRs after |
+| Auto-merge works on its own (owner order, repeated) | DONE-PROVEN | tk-5a2e54: job on by default, tk opens the PR, a second step merges it pinned to the tested sha; it merged PR #36, #37, #38 and #39 with no human (flow `c152175`, `e7cfd89`, `07dc58a`, `9bbab68`) |
+| A merged branch deletes itself | DONE-PROVEN | tk-6899d3: token pushes start no workflow, so the cleanup job never ran on the job's merges; the job now deletes the branch (PR #39 merged, branch gone from origin) |
+| Release and OTA page published by default (owner order) | DONE-UNVERIFIED | tk-ae4c20: `ASTRALOID_RELEASE_PUBLISH != 'false'`; the channel release is created once; next ROM run 49118981453 (flow `07dc58a`); the Pages feed still needs the owner's Settings > Pages > Source = GitHub Actions |
+| Host test toolchain green on flow | DONE-PROVEN | tk-d77582: SC2337 in three test scripts; flow `e7cfd89` passes `bash tests/test.sh` and `scripts/lint.sh` on this host |
+| L1 cleanup | DONE-PROVEN | 13 merged remote branches deleted by hand, 34 local branches and their clean worktrees pruned (`scripts/prune-merged.sh --apply`); 8 branches left on purpose (unmerged or no commit of their own) |
