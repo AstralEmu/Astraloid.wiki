@@ -2,6 +2,23 @@
 
 ## Branches
 
+## 2026-12-13 07:47Z - ROM c3da41e built green on CI (flow)
+
+- Run 49072041497 (`flow` `c3da41e`, workflow_dispatch): `lint` 16 s green, `test` green,
+  `rom` SUCCESS in 1 h 52 min 31 s, `release` FAILED, `pages` skipped. Overall red only
+  because of `release`.
+- What that proves for the first time: the Soong parse with `platform_apis` on the tile
+  (tk-c9fbc0), the Shizuku prebuilt ELF check with `shared_libs` (tk-a7ec93), the
+  `file_contexts_test_data` entries (tk-b4a0ab), the kernel config fragment merge
+  (tk-b611d1), the OLED control removal compiling (tk-1338b7) and the neverallow fix
+  (tk-b4a0ab) all built together. Nothing of it is proven on the console yet.
+- `release` failure: `/data/work/_temp/...sh: line 3: gh: command not found` (exit 127) in
+  "Find the release to extend". The self-hosted runner has no GitHub CLI; the workflow
+  steps and `scripts/release-publish.sh` assume it. Fix direction recorded on tk-e1dd9a:
+  REST API through curl and `GITHUB_TOKEN`, or a named guard.
+- `rom` artifact of this run: 4 507 546 599 bytes (4.5 GB) — much larger than the 1.3 GiB
+  zip of the earlier runs; to be checked against what the Collect step copies.
+
 ## 2026-12-13 - kernel filesystems and assistant OLED control
 
 - **btrfs and NTFS in the kernel.** `overlay/kernel/astraloid.config` (btrfs and
