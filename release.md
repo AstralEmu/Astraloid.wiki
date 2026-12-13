@@ -81,3 +81,14 @@ The job stays disabled: it runs only while the `ASTRALOID_RELEASE_PUBLISH` repos
 for the monthly schedule and for a manual dispatch with release signing; push builds never publish.
 The retention is tested on a fake `gh` (`tests/release/test.sh`); a real run of the job is not verified.
 
+
+## 2026-12-13 (tk-ae4c20): release publishing is on by default
+
+This supersedes every "disabled" clause above. The release job runs for the monthly
+schedule and for a manual dispatch signed with the release keys; the repository variable
+`ASTRALOID_RELEASE_PUBLISH` set to `false` is the off switch. When no channel release exists
+yet the job creates it once (tag `astraloid`, or `ASTRALOID_RELEASE_TAG`), then adds the dated
+build, keeps the original assets and the 4 newest dated builds. Proof: `tests/release/test.sh`
+asserts the default and the whole sequence against a stub `curl`; `bash tests/test.sh` and
+`scripts/lint.sh` exit 0. Not proven: a real publication (needs the runner's release keys), and
+the Pages feed still needs Settings > Pages > Source = GitHub Actions.
