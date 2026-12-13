@@ -1,6 +1,17 @@
 # Current state (2026-12-10)
 
 ## Branches
+
+## 2026-12-13 - kernel filesystems and assistant OLED control
+
+- **btrfs and NTFS in the kernel.** `overlay/kernel/astraloid.config` (btrfs and
+  ntfs3, built in) is merged by `TARGET_KERNEL_CONFIG_EXT` from
+  `overlay/BoardConfigExtra.mk`; no kernel file is patched. `tests/kernel/test.sh`
+  replays the build's merge out of tree and asserts the symbols in the resulting
+  `.config`. Merged in `flow` (`112df62`). Not verified: the kernel build and the
+  console; `vold` still cannot mount btrfs and mounts NTFS through the fuse helper.
+- **OLED Repair removed from Thor Assistant** (owner decision: a white screen cannot
+  repair burn-in, and nothing kept the panel awake). Merged in `flow` (`ab64809`).
 - `fix/L26-sync-retry` (`89b997e`): de facto integration branch. To be merged into `flow` once CI is green on that commit.
 - `flow`, `develop`: created from `main` (`aaf0dff`).
 - `chore/tk-59d5b3-align`: alignment files installed by `tk align`, not committed (see Decisions, open points).
