@@ -154,3 +154,11 @@ Damage notices: merges removed files that `flow` had already dropped (`overlay/s
 | Obtainium icons | NOT ACHIEVABLE FROM THE JSON | `apps_provider_lifecycle.dart` (`updateAppIcon`, `saveApps`) reads the icon from `installedInfo.applicationInfo.getAppIcon` and deletes `iconsCacheDir/<id>.png` when the app is not installed; a pack entry has no icon field |
 | Assistant rendering after a dream (tk-bfe1ef) | FIX MERGED | `15d0b21` on `flow`: `ThorOverlay.hide()` destroys the WebView and resets its state, as `ThorTopOverlay.hideEditMode()` already did; CI success on the exact tip; flash and screenshots still to do |
 | App-data exemption (tk-b4a0ab) | FIX MERGED | `a42a241` then `1bbcec2` on `flow`: `restore_appdata_neverallows` also restores `public/attributes`; `tests/apps/test.sh` proves it on a throwaway sepolicy repo |
+
+## 2026-12-13 04:55Z - overlay covers the gesture bar, bottom inset left to the owner (tk-f30e33)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Transparent strip under the top overlay (tk-f30e33 a) | DONE-PROVEN, merged in `flow` | `0c5a4a2`: `setFitInsetsTypes(0)` and `setFitInsetsSides(0)` on the three overlay `LayoutParams` (`ThorOverlay.show`, `ThorTopOverlay.showWhiteMode`, `ThorTopOverlay.showEditMode`); `tests/assistant/test.sh` requires both calls before `addView` on the three sites; CI build 49032893353 and tk 49032893319 success on `0c5a4a2`; the test is green on `6bcf9cf` (2026-12-13) |
+| Bottom panel keeps a 96 px navigationBars inset (tk-f30e33 b) | OWNER DECISION PENDING, unchanged | display 1 `InsetsInsets bottom=96` (three-button size) against 48 on display 0 (gestural), `visible=false`, measured 2026-12-12 on console 156ea02, ROM `c02e22c`; ticket note tk-f30e33 |
+
