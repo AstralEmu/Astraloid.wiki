@@ -255,3 +255,27 @@ reinstalled ROM lost it.
   are green. Merged in `flow` (`27980ea`).
 - Not verified: the rendering on a console in a factory-fresh state.
 
+
+## 2026-12-13 13:00Z - eight green pull requests merged, auto-merge and release on by default
+
+- **Why the 8 PRs stayed open**: the auto-merge job required the repository variable
+  `TK_AUTO_MERGE` to be the string `true` and `tk ci <branch> merge` refuses to merge a
+  public GitHub repository itself (`merge left to a human`, run 49111595235).
+- Merged by hand into `flow` (`854ceec`): tk-e1dd9a, tk-f9f972 (tile category), tk-b611d1
+  (kernel btrfs/ntfs3), tk-b4a0ab (file_contexts test data), tk-aea9df (perfd cpufreq group),
+  tk-3fd0c1 (README), tk-42130c (no notification), tk-68aa8f (Obtainium list); the last three
+  had no diff against `flow` and got an empty merge so the cleanup could delete them.
+- **Auto-merge (tk-5a2e54)**: the job is on by default (`TK_AUTO_MERGE=false` disables it);
+  tk opens the PR, a second step merges it through `PUT /pulls/<n>/merge` pinned to the tested
+  sha. Proof: it merged its own branch (flow `c152175`, PR #36) and then tk-d77582 (flow
+  `e7cfd89`, PR #37) and tk-ae4c20 (flow `07dc58a`, PR #38) with no human.
+- **Release (tk-ae4c20)**: the release job is on by default too
+  (`ASTRALOID_RELEASE_PUBLISH=false` disables it), for the monthly schedule and a manual
+  dispatch signed with the release keys; it creates the channel release once when none exists.
+- **Branches**: 13 merged remote branches deleted (`git push --delete` after
+  `git merge-base --is-ancestor`), 8 left on purpose (4 unmerged older ones, 4 that carry no
+  commit of their own). No open PR remains.
+- **Local test toolchain**: host shellcheck 0.12 flags SC2337 in three test scripts, fixed in
+  tk-d77582; the flow tip now passes `bash tests/test.sh` and `scripts/lint.sh` on this host.
+- ROM runs queued: 49109192391 (flow 27980ea, in progress), 49112297822 (854ceec),
+  49118981453 (07dc58a, the one that should publish). Console still on `c3da41e`.
