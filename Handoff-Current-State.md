@@ -230,3 +230,28 @@ Checks at the branch tip: `bash tests/test.sh` rc0, `scripts/lint.sh` rc0,
 `clang++ -fsyntax-only -std=c++17 -Wall -Wextra -Werror` on both new sources.
 Unverified: the Soong build and a real volume, as above.
 
+## 2026-12-13 - Setup wizard: the accent roles are frozen to the palette (tk-6e7653)
+
+After a factory reset the wizard opened teal or lavender: its theme extends
+`Theme.Material3.DynamicColors` and draws `m3_sys_color_dynamic_light_*` and
+`m3_sys_color_dynamic_dark_*` from the wallpaper (40 such resources in
+`LineageSetupWizard.apk`, read with `aapt2 dump resources`). The validated freeze
+`629aec4` (214 values, `m3_ref_palette_dynamic_primary40 = #3C54C1`) was removed by
+`3627099` "keep the wallpaper ones dynamic", an ancestor of `flow`: that is why the
+reinstalled ROM lost it.
+
+- `scripts/wizard-colors.py` generates `overlay/branding/setupwizard/res/values/dynamic.xml`:
+  the 14 accent roles (`primary`, `on_primary`, `primary_container`,
+  `on_primary_container`, `inverse_primary`, the secondary and tertiary families,
+  `surface_tint`) as tones of `#3D56C4` and `#F2D974`; background, surface, outline,
+  error keep following the wallpaper.
+- `check` fails on an accent role that still resolves to `@android:color/system_*` or
+  to another tone; it reads the `src=<file>:<line>` suffix an APK built from sources
+  adds, and accepts `@*android:color/system_*` by name.
+- proof: `check` on the built APK and on a real `aapt2 link` of the overlay prints
+  "setup wizard colours: 552 follow the wallpaper, 2 fixed ones replaced, 26 frozen to
+  the Astraloid palette"; the linked overlay holds `#ff3c54c1` / `#ffbdc5eb`;
+  `bash tests/test.sh`, `scripts/lint.sh` and the Python gate (139 passed, 100%)
+  are green. Merged in `flow` (`27980ea`).
+- Not verified: the rendering on a console in a factory-fresh state.
+
