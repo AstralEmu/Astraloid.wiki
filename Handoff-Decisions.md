@@ -15,6 +15,13 @@
 | 2026-12-10 | Live debugging on the console comes before paying for a design agent. | Cost. |
 | 2026-12-10 | Cocoon is not bundled; thor-als is dropped. | Redistribution; no camera on the device. |
 
+## 2026-12-13, btrfs and NTFS volumes (tk-dd0d7d)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-13 | vold mounts btrfs and ntfs3 with the portable-storage label (`context=u:object_r:sdcard_posix:s0`); no new SELinux type and no vendor rule for a platform domain. | The option is the one a portable ext4 volume already takes (`fs/Ext4.cpp:135`), and the type and vold's relabel allows are already in the tree; a vendor type would need its own associate allow and a root ownership change. |
+| 2026-12-13 | NTFS is mounted by the in-kernel `ntfs3` driver; the FUSE helper is no longer a mounter (the fsck and mkfs helpers stay). | The kernel half is built in (tk-b611d1); one mount path, no silent fallback; a dirty volume is refused instead of forced. |
+
 ## Open points
 - `tk align` writes `RULES.md` at the repository root and a hook refuses loose Markdown there.
 - The installed `tk.yml` uses GitHub-hosted runners; every job of this repository runs on the self-hosted runner.

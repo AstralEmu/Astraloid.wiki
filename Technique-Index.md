@@ -24,6 +24,7 @@ the same page.
 | [[performance]] | Performance governor |
 | [[pixel-shift]] | OLED pixel shift from a system_server service |
 | [[release]] | Release delivery below the release asset limit |
+| [[Handoff-Current-State]] | Removable volumes: btrfs and NTFS through vold and the kernel drivers (section of 2026-12-13) |
 | [[thor-assistant-third-party-notices]] | Third-party notices of every bundled npm package |
 
 ## Policy and build

@@ -156,3 +156,34 @@ with `AID "astraloid_hw" must be prefixed with a partition name`
 - Details and proofs: `branding.md`, section "Setup wizard: colors and diagnostics".
 - Patch mechanism for other tickets: `remove_diagnostics` / `restore_diagnostics` in `scripts/lib.sh`.
 - Unverified: ROM build and first boot on the console.
+
+## 2026-12-13 - btrfs and NTFS volumes (tk-dd0d7d)
+
+Supersedes the sentence of the kernel section that says `vold` cannot mount btrfs.
+
+- Branch `fix/tk-dd0d7d-vold-btrfs`; the vold sources are patched at build time by
+  `patch_vold` (`scripts/lib.sh`) with `overlay/vold/vold-mount-btrfs-ntfs3.patch`,
+  and the sync restores `system/vold` first; a patch that no longer applies stops
+  the build.
+- The patch adds `fs/Btrfs.{h,cpp}` (`mount(2)` type `btrfs`, no fsck or mkfs), the
+  `PublicVolume` check and mount branches, makes "ntfs" supported when the kernel
+  registers `ntfs3` (`blkid` reports the volume as "ntfs"), and mounts NTFS with
+  `mount(2)` type `ntfs3` and `iocharset=utf8,uid=,gid=,umask=`. `force` is absent,
+  so a volume left dirty by Windows is refused, not written through an unreplayed
+  log; `fsck.ntfs -n` still checks and `mkfs.ntfs` still formats.
+- SELinux needs no new policy: both mounts pass
+  `context=u:object_r:sdcard_posix:s0`, the option a portable ext4 volume already
+  takes (`system/vold/fs/Ext4.cpp:135`); the type and vold's relabel allows are in
+  `device/lineage/sepolicy/common/private/{file.te:1,vold.te:10-11}`, and btrfs is
+  the xattr filesystem of `system/sepolicy/private/fs_use:8`. A vendor type with
+  `defcontext=` was dropped: the kernel checks that option as `relabelfrom` on
+  labeledfs and `associate` on the new type, and the volume root would still need
+  its ownership opened to `media_rw`.
+- Checks: `git apply --check` on the synced `system/vold`; `bash tests/test.sh` and
+  `scripts/lint.sh` exit 0 (`tests/vold/test.sh` asserts the final newline, the
+  sdcard_posix context, a clean restore and the build wiring); the new sources pass
+  `clang++ -fsyntax-only -std=c++17 -Wall -Wextra -Werror`; `PublicVolume.cpp` was
+  not compiled (it needs the generated `android_vold_flags.h`).
+- Unverified: the Soong build, a real btrfs or NTFS volume, a volume left dirty by
+  Windows, write access through the FUSE layer.
+

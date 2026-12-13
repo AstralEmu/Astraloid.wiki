@@ -155,6 +155,12 @@ Damage notices: merges removed files that `flow` had already dropped (`overlay/s
 | Assistant rendering after a dream (tk-bfe1ef) | FIX MERGED | `15d0b21` on `flow`: `ThorOverlay.hide()` destroys the WebView and resets its state, as `ThorTopOverlay.hideEditMode()` already did; CI success on the exact tip; flash and screenshots still to do |
 | App-data exemption (tk-b4a0ab) | FIX MERGED | `a42a241` then `1bbcec2` on `flow`: `restore_appdata_neverallows` also restores `public/attributes`; `tests/apps/test.sh` proves it on a throwaway sepolicy repo |
 
+## 2026-12-13 08:30Z - btrfs and NTFS volumes mountable (tk-dd0d7d)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Removable volumes in modern filesystems: btrfs and NTFS usable from Settings and file managers (owner, 2026-12-13: the ROM does not support btrfs and should take ext4, btrfs, NTFS and the other modern formats) | DONE-UNVERIFIED: source delivered, no ROM, no device | branch `fix/tk-dd0d7d-vold-btrfs` (tip in the ticket note); `overlay/vold/vold-mount-btrfs-ntfs3.patch` applies to the synced `system/vold` (`git apply --check`); `bash tests/test.sh` and `scripts/lint.sh` exit 0; no new SELinux policy, mechanism in [[Handoff-Current-State]] |
+
 ## 2026-12-13 04:55Z - overlay covers the gesture bar, bottom inset left to the owner (tk-f30e33)
 
 | Demand | State | Proof |
