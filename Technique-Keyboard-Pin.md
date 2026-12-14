@@ -71,8 +71,12 @@ The framework patch ignores both on the pinned display while the default display
 
 ## Limits and unproven
 
-- Floating keyboard: the suggestion strip text overlaps the pin button (seen on 2026-12-14, not
-  fixed).
+- Fixed by tk-f45b66: the strip text (important notice, suggestions) was drawn under the pin
+  button, because the side margin was sized for the float key alone. The start margin now counts
+  every start-side key that is not gone. Seen on console 156ea02 (2026-12-14, LatinIME pushed over
+  the ROM): floating pinned and unpinned, dark and light, display density 420 and 320, docked.
+  Actual words in the suggestion slots, the inline and clipboard strips, and a strip without the
+  pin button were not observed.
 - Voice dictation with the floating keyboard (tk-f45b66): not reproduced. The console has no speech
   recogniser and no voice input method, so the mic key does nothing there.
 - The first field focus after a boot sometimes shows nothing on the bottom panel (same remote target
