@@ -129,3 +129,11 @@ Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
 | 2026-12-14 | The pack merge is three-way: base = what the previous pack applied (base snapshot kept by us with its digest, under `<files>/config-packs/base/`), ours = the disk, theirs = the new pack. A line where ours differs from base is a USER line and is never touched; every other line takes the new pack, added lines included. A file no pack ever applied that differs from the pack is left alone and reported. Supersedes the inline red/green per-hunk choice row above. | Owner correction 2026-12-14: a pack must be updatable forever without ever touching a line the user changed; no question is asked. Per hunk, a nearby user edit would have blocked an unrelated pack change; per line, only the colliding region waits for a later pack. |
 | 2026-12-14 | The screen is a read-only report per file (what happened, lines kept / updated / added) with icon-only apply-all and deny-all; auto-apply is on by default. | Owner: no per-line prompt. With the merge unable to overwrite a user line, auto-apply no longer risks the user's content. |
 | 2026-12-14 | The user's own edits are detected against the base snapshot only, verified by its recorded SHA-256; a snapshot that does not match refuses the pack. | Merging against unknown content would silently treat a user line as ours=base and overwrite it. |
+
+## 2026-12-14, recents and the move between screens (tk-07c392)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-14 | Recents open only on the top screen and list the tasks of both built-in screens; each card carries "Move to top screen" / "Move to bottom screen"; the AYN hold opens that same list from either screen. | Owner: one list to switch an app between the two screens, no recents on the bottom (stock AYN), and the hold keeps working as before. |
+| 2026-12-14 | The move reparents the task with `startActivityFromRecents` and a launch display; recents falls back to home when the app leaves the top screen. | Owner: the moved app keeps running; a restart would lose its state. |
+| 2026-12-14 | Which screens are panels comes from `DisplayManager` (`TYPE_INTERNAL` displays, the default display is the top one); no display number is written anywhere. | Another ROM revision may number the panels differently, and the test refuses a literal display id in the patch. |

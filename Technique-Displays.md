@@ -323,3 +323,24 @@ the French-label fix, merged by PR #72, merge commit `0a4ef81` (tip of `origin/f
   test applies the patch to a copy of the synced tree HEAD `packages/apps/Launcher3` `b738420` and
   parses the applied `values` and `values-fr` with ElementTree.
 - Still not proven: the Soong build, the screen, and the move on the console.
+
+### 2026-12-14 22:30Z, the move is guarded by the host test (tk-07c392)
+
+- Branch `feature/tk-07c392-recents-move`, commits `371471a` (test) and `c92faa7` (README),
+  pushed; both sit on `0a4ef81`, the `flow` tip.
+- `tests/branding/recents.sh` now also refuses a move with no launch display
+  (`options.setLaunchDisplayId(displayId)`), a plain `startActivity` in place of
+  `startActivityFromRecents(`, and a card launch that would use the listing panel instead of the
+  task's own display (`launchDisplayId = this@TaskView.displayId`). Those are the two properties
+  neither the labels nor the XML checks can see.
+- Red then green: a copy of the patch with `getContext().startActivity(` in place of
+  `startActivityFromRecents(` prints `recents: the move would restart the app instead of moving
+  its task` and exits 1; the committed patch prints `recents: ok` and exits 0.
+- Re-run on this host at `c92faa7`: `bash tests/branding/recents.sh` -> `recents: ok`;
+  `bash tests/test.sh` -> `tests passed`; `bash scripts/lint.sh` exit 0; the tree javac 21 on the
+  five Java files of the patch with the Soong `classpath.rsp` and `Launcher3QuickStep.jar` ->
+  exit 0 (the two new `R.string` ids replaced by existing ones, the prebuilt R predates them);
+  the tree kotlinc 2.2.0 on `TaskView.kt`, `OverviewCommandHelper.kt` and `Modules.kt` with the
+  same classpath -> exit 0.
+- The README section "Two screens" no longer says a running task cannot be moved.
+- Still not proven: the Soong build, the screen, the move and the French labels on the console.
