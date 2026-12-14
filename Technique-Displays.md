@@ -286,3 +286,25 @@ Supersedes the "Not merged" state of the section above; the rest of it still hol
   `START_TASKS_FROM_RECENTS` (`quickstep/AndroidManifest.xml:29-33`), so the launch-on-display
   check allows it (`ActivityTaskSupervisor.java:1316`).
 - Still not proven: the Soong build, the screen, and the move on the console.
+
+### 2026-12-14 21:55Z, the French labels were written outside the resource root (tk-07c392)
+
+Correction of the merged patch; the move action itself is unchanged.
+
+- Defect: `recents-both-panels.patch` inserted `move_to_top_screen` and
+  `move_to_bottom_screen` into `quickstep/res/values-fr/strings.xml` with a zero-context hunk
+  at the end of the file. `git apply` accepts it and appends both lines after
+  `</resources>` (applied file: line 190 is `</resources>`, lines 191-192 the two strings), so
+  the file is no longer well-formed XML (`junk after document element`) and aapt2 drops both
+  entries: a console set to French keeps the English wording of the recents menu. The English
+  `values/strings.xml` hunk lands inside the root and was correct.
+- Fix: the hunk now carries `</resources>` as trailing context (`@@ -190,1 +190,3 @@`), so the
+  two strings are inserted before the closing root.
+- Proof: ElementTree parse of the applied files fails before the fix
+  (`ParseError: junk after document element: line 191`) and passes after; the same parse is now
+  part of `tests/branding/recents.sh` against the synced tree; the test also rejects a label
+  whose hunk shows no context line after it, which is what an append past the root looks like.
+  Red then green: `recents: move_to_top_screen in values-fr is appended after the closing root`
+  (exit 1) before the hunk change, `recents: ok` (exit 0) after; `bash tests/test.sh`,
+  `bash scripts/lint.sh`, the tree javac and kotlinc all pass on the fixed patch.
+- Still not proven: the Soong build, the screen, and the move on the console.
