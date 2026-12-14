@@ -310,6 +310,7 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | --- | --- | --- |
 | Recents only on the top panel, listing the tasks of both panels, each card with an action that sends the app to the other panel; no recents on the bottom; the AYN hold opens recents on top; a moved app keeps running | MERGED into `flow`, NOT VERIFIED on a console | PR #70, merge commit `01ee355`; `feature/tk-07c392-recents-move` `2719fe5` unchanged in it (`git diff` empty); CI on `2719fe5`: build 49392204071 success, tk 49392204009 success; `overlay/branding/launcher/recents-both-panels.patch`, Technique-Displays 21:20Z entry; `bash tests/branding/recents.sh`, `bash tests/test.sh` and `bash scripts/lint.sh` exit 0; javac and kotlinc 2.2.0 of the tree compile the patched sources |
 | French labels were appended after `</resources>` by the merged patch, so aapt2 dropped them | FIXED, NOT VERIFIED on a console | branch `fix/tk-07c392-fr-strings`; ElementTree parse of the applied file red then green, `bash tests/branding/recents.sh` red then green, `bash tests/test.sh` and `bash scripts/lint.sh` rc0 |
+| A host guard refuses a move with no launch display, a `startActivity` that would restart the app, and a card launch on the listing panel (tk-07c392) | MERGED in `flow` (PR #73, `6c4ea7b`), NOT VERIFIED on a console | `371471a`, `c92faa7`; `git merge-base --is-ancestor c92faa7 origin/flow` rc0; CI on `c92faa7`: build 49409182025 and tk 49409182024 success; `bash tests/branding/recents.sh`, `bash tests/test.sh` and `bash scripts/lint.sh` rc0 |
 
 - 2026-12-14 22:30Z: a host guard now refuses a move that carries no launch display, a
   `startActivity` in place of `startActivityFromRecents`, and a card launch that would use the
@@ -319,6 +320,10 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
   its task` and exits 1; the committed patch prints `recents: ok`. `bash tests/test.sh` ->
   `tests passed`, `bash scripts/lint.sh` exit 0, tree javac 21 and kotlinc 2.2.0 exit 0 on the
   patched sources.
+
+- 2026-12-14 22:40Z: both commits are in `flow` (PR #73, merge commit `6c4ea7b`); CI on
+  `c92faa7` is green (build 49409182025, tk 49409182024), and the host checks were re-run green
+  on it. The console proof is still missing.
 
 ## 2026-12-14 - config packs from a verified release (tk-98547f)
 

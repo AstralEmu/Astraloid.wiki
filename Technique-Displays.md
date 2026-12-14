@@ -344,3 +344,17 @@ the French-label fix, merged by PR #72, merge commit `0a4ef81` (tip of `origin/f
   same classpath -> exit 0.
 - The README section "Two screens" no longer says a running task cannot be moved.
 - Still not proven: the Soong build, the screen, the move and the French labels on the console.
+
+### 2026-12-14 22:40Z, the guard and the README are in flow (tk-07c392)
+
+- Merged by PR #73, merge commit `6c4ea7b` (tip of `origin/flow`). `git merge-base
+  --is-ancestor c92faa7 origin/flow` exits 0, and `git diff c92faa7 origin/flow --
+  overlay/branding/launcher tests/branding README.md` is empty: flow ships the two guard
+  assertions, the red proof and the corrected "Two screens" section.
+- CI on `c92faa7` (push event): build run 49409182025 success, tk run 49409182024 success;
+  jobs lint, test and scope success, rom, release and pages skipped on a feature branch.
+- Rechecked on this host at `c92faa7`: `bash tests/branding/recents.sh` -> `recents: ok`,
+  `bash tests/test.sh` -> `tests passed`, `bash scripts/lint.sh` exit 0, and
+  `git -C ~/.cache/astraloid/tree/packages/apps/Launcher3 apply --check` on the patch exits 0.
+- Still not proven: the Soong build, the screen, the move and the French labels on the console.
+
