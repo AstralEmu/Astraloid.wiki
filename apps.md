@@ -805,3 +805,23 @@ Verified on console 156ea02 (Obtainium 1.7.5), the two JSON files pushed by `adb
 `app_data`: both listed under Utilities, Store 4.8.5 and Droid 2.0.1 resolved and installed
 with Obtainium as installer. The two apps were then uninstalled and the "unknown apps"
 permission reset. Not verified: ROM build, seeding by `astraloid-applist` on first boot.
+
+## Installs through Shizuku (2026-12-14, tk-fc9de3)
+
+Supersedes "keeps its default installer" above (written before the Shizuku service, tk-f9f972).
+`obtainium-prefs.xml` now sets `flutter.installMethod=shizuku` and
+`flutter.shizukuPretendToBeGooglePlay=true` (keys read in `lib/providers/settings_provider.dart`
+of Obtainium 1.7.5). Existing keys win: a console where the user chose an installer keeps it.
+
+Security compromise: Obtainium installs and updates without a system confirmation, with the
+shell identity of the Shizuku server. If that server is not running, installs fail in this mode.
+
+**Play identity is not recorded without the Play Store.** `PackageInstallerService.java` resets a
+requested installer package that is not installed ("Requested installer package is invalid, reset
+it"). On the console, without Google apps, the installer of record is empty, also with
+`pm install -i com.android.vending`. The preference takes effect only once
+`com.android.vending` is installed (not tested).
+
+Verified on console 156ea02: the XML merged by `astraloid-obtainium-prefs` run by hand as root,
+then Aurora Store installed from Obtainium with no system dialog, the "unknown apps" permission
+at its default, initiating package `com.android.shell`. Not verified: ROM build, first boot.
