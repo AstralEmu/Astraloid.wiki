@@ -195,3 +195,21 @@ portable-storage context= option, which vold may not apply to an ntfs3 superbloc
 | Demand | State | Proof |
 | --- | --- | --- |
 | Optional HOME/BACK per screen mode, toggle in Thor Assistant, default stock, persistent | DONE-UNVERIFIED on console | branch `feature/tk-3533c1-button-mode`, `cd488c9`; `bash tests/test.sh` and `scripts/lint.sh` rc0 |
+
+## 2026-12-14 - config packs from a verified release (tk-98547f)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Config pack as a verified release asset, last-release detection, manifest, shared storage, atomic writes, applied digest, auto-apply on install and on a newer pack | built, not built by Soong, not seen on a console | `bash tests/assistant/test.sh` rc0 (PackManifest/Diff/Archive/Store/Client tests), `bash tests/apps/test.sh` rc0, `bash scripts/lint.sh` rc0, `bash scripts/gate.sh` rc0 |
+| Inline red/green choice per hunk, icon-only apply-all/deny-all, default deny, French and English | built, not seen on a console | `docs/Technique-Config-Packs.md`; the UI builds (tsc + vite singlefile), prettier and oxlint pass |
+
+## 2026-12-14 - config pack updated forever without touching a user line (tk-98547f)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Three-way merge per file (base snapshot + digest, ours, theirs), user line never touched, pack lines otherwise applied, foreign file left alone and reported | built, host-tested, not seen on a console | `tests/assistant/PackMergeTest.java`, `PackApplyTest.java`, `PackStoreTest.java`; `PackMerge`, `PackApply`, `PackStore.readBase/writeBase` |
+| Read-only per-file report (kept / updated / added), icon-only apply-all and deny-all, no per-line prompt, French and English, theme tokens | built, UI bundle not rebuilt here | `overlay/thor-assistant/ui/src/components/config-packs.tsx`, `lib/i18n.ts` |
+| Auto-apply on install (LauncherApps, including an unchanged tag through `apps.tsv`) and on a newer pack; nothing baked in the image | built, not seen on a console | `ConfigPacks.refresh(String)`, `ConfigPacks.adopt` |
+| v1 limit in UI and docs: an app private /data/data config out of scope | stated | `pack.limit` in both dictionaries; `docs/Technique-Config-Packs.md` |
+| No line of either side lost at a block boundary; the base holds only what the pack applied | built, host-tested, not seen on a console | host probe on the previous revision lost a user line and a pack line; `PackMergeTest` (user insertion inside a pack block, pack insertion inside a user block, next base of a deferred and of an applied region) and the `base` assertions of `PackApplyTest` pass |
+| A file of a few thousand lines is merged line by line; past the 16M-cell bound it is left alone and reported `large` | built, host-tested, not seen on a console | probe on the previous revision, 1500 lines, pack change silently dropped (`changed=false kept=1500 updated=0`); `PackMergeTest` now covers 1500 lines untouched and user-edited, and the bound; `PackApplyTest` covers the `large` decision |

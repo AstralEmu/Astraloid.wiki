@@ -1,0 +1,230 @@
+# Config packs (tk-98547f)
+
+A config pack is a zip published as an asset of a GitHub release in a mirror
+repository. The ROM resolves the latest release at runtime, requires the
+SHA-256 that release publishes, verifies the download, and offers the pack's
+files to the user. Nothing is baked into the image for a pack: no app is added,
+no setting is hardcoded, and the ROM ships only Thor Assistant and the list of
+mirror repositories.
+
+Owner contract (2026-12-14): last-release detection, SHA-256 required, verified
+download, a manifest inside the zip (app package, files, destination paths,
+pack version), shared storage only in v1, atomic writes, a per-file applied
+digest, optional auto-apply after an install and when a newer pack appears.
+
+## Sources
+
+`overlay/apps/config-packs.sources` is installed at
+`/product/etc/astraloid/config-packs.sources` (module `config-packs-sources`).
+One line per pack:
+
+    <id> <owner/repo> <asset-pattern>
+
+`{tag}` and `{id}` in the pattern are replaced when the release is read. Nothing
+else lives in the code: no repository, no URL, no version. Thor Assistant reads
+`https://api.github.com/repos/<owner/repo>/releases/latest`, selects the asset
+named by the pattern, and requires a digest: the `digest` field the API
+publishes (`sha256:<hex>`), or a `<asset>.sha256` / `SHA256SUMS` asset of the
+same release. A release that publishes neither is refused, as
+`resolve-apps.sh` does at build time.
+
+## The zip
+
+    pack.json
+    files/<anything the manifest declares>
+
+`pack.json`:
+
+    {
+      "format": 1,
+      "pack": "aurora-shizuku",
+      "version": "1.3.0",
+      "app": "com.aurora.store",
+      "files": [
+        { "source": "files/shizuku.json",
+          "dest": "Android/data/com.aurora.store/files/settings.json" },
+        { "source": "files/notes.txt", "dest": "Documents/aurora-notes.txt" }
+      ]
+    }
+
+Rules the reader enforces (`PackManifest`, `PackArchive`):
+
+- `format` is 1; `pack` matches the id of the sources line; `version` is a
+  version string; `app` is a package name.
+- A `source` sits under `files/`; a `dest` is relative, with no `..`, no
+  backslash, no empty segment and no leading slash. `Android/data/<pkg>` may
+  only name the pack's own `app`.
+- No two files share a source or a destination. At most 128 files.
+- The zip holds `pack.json` and exactly the declared sources: an undeclared
+  entry is refused, a declared one missing is refused. Entries are at most
+  4 MiB, the whole pack 32 MiB; every file is UTF-8 text (a NUL or an invalid
+  byte refuses the pack).
+
+## Where it writes
+
+v1 writes shared storage only: `/storage/emulated/0` and the `Android/data`
+directories there. Each destination is resolved and its parent canonicalised,
+so a symlink placed inside the shared storage cannot carry a write outside it
+(`PackStore.resolve`). A file is written beside its target and renamed over it
+(`ATOMIC_MOVE`), so a failure leaves the previous file intact
+(`PackStore.write`). The SHA-256 applied per file is recorded in
+`<files>/config-packs/applied.tsv`.
+
+**Out of scope in v1 ("out of scope" also appears in the UI):** an app's private `/data/data` configuration. Writing
+there needs a privileged helper running at the app's UID with its MLS
+categories (the `astraloid-applist` / `obtainium-prefs` pattern) and is a
+separate change.
+
+## Auto-apply
+
+`ConfigPacks` registers a `LauncherApps` callback: a pack whose `app` is the
+installed package is checked again right after the install. On start it also
+checks every source, and a release tag newer than the one last seen
+(`seen.tsv`) is offered again.
+
+A pack applies itself with no question only when nothing conflicts: every
+target file is absent, or identical to the pack. A file whose settings do not
+exist yet has nothing to keep, so it is written silently. Any file that exists
+with different content makes the pack wait for the user. The auto-apply switch
+of the screen (`getConfigPackAuto`) covers the absent-file case only; a
+conflict always asks.
+
+## The conflict screen
+
+The Packs tab lists the sources and their states. Opening one shows each file
+inline, on the normal themed text:
+
+- a line the pack would remove or replace sits on the red block
+  (`--pack-del`);
+- a line the pack would add sits on the green block (`--pack-add`);
+- unchanged lines are plain.
+
+Tapping the red block keeps the current lines, tapping the green block takes
+the pack's lines, per hunk. Before any tap the current side is kept: the
+default is deny. The two icon-only buttons at the top right apply all or deny
+all. There is no plain-text patch view and no side-by-side view, as the owner
+asked. No colour is written in the component: the two tokens are declared in
+`index.css` for the light and the dark theme.
+
+The diff is a line LCS (`PackDiff`); above a million cells a file is shown as
+one hunk instead of a diff. A merge keeps, for every hunk, the current side
+unless it was accepted, and rebuilds the file byte for byte, trailing newline
+included.
+
+## i18n
+
+`ui/src/lib/i18n.ts` holds one dictionary per language (French and English),
+selected from `getLanguage()` (the device locale). French accented characters
+use `\uXXXX` escapes: the repository guard refuses accented characters in
+tracked files.
+
+## Checks
+
+`tests/assistant/test.sh` compiles the classes on the host and runs
+`tests/assistant/PackManifestTest.java`, `PackDiffTest.java`,
+`PackArchiveTest.java`, `PackStoreTest.java` and `PackClientTest.java`: the JSON
+strictness, every manifest refusal, the archive limits, the traversal and
+symlink refusals, the atomic write, the default-deny merge, the last-release
+parsing, the required digest, the checksum-asset fallback and the
+digest mismatch. It also checks the sources file, the UI contract (inline
+blocks, icon-only buttons, theme tokens, French dictionary) and this page. The
+three-way merge is covered by `tests/assistant/PackMergeTest.java` and
+`PackApplyTest.java`: a user line kept, a pack change applied beside it, a pack
+block colliding with a user block deferred and recorded in the next base, a
+large file merged line by line, and a file past the alignment bound reported
+`large` without being written.
+
+`tests/apps/test.sh` checks that `config-packs.sources` is installed by the
+product fragment and parses.
+
+## Unverified
+
+- No Soong build of the changed Thor Assistant was run here. The Java sources
+  compile with the tree's javac against `framework.jar`, the public and system
+  SDK jars and the generated `thor.input` stub; the UI builds as a single
+  bundle and passes prettier and oxlint.
+- The screen was not seen on a console: the tap targets, the two colours and
+  the French labels are unverified on the device.
+- A real pack release does not exist yet: the first one has to be published in
+  the mirror repository with its SHA-256 for the flow to run end to end.
+
+
+## Three-way merge, without a per-line choice (owner correction 2026-12-14)
+
+The owner replaced the inline red/green per-hunk choice described above with a
+three-way merge: a config pack must be updatable forever without ever touching
+a line the user changed, and no question is asked. This section is the current
+design; the "conflict screen" section above records the previous revision.
+
+Every destination is merged from three versions (`PackMerge`):
+
+- **base snapshot**: the exact bytes the previous pack applied, kept at
+  `<files>/config-packs/base/<pack>/<dest>` and checked against the SHA-256 of
+  `applied.tsv` before it is trusted; a snapshot that does not match refuses
+  the pack instead of merging against unknown content. What is stored is the
+  previous base with only the pack changes that were actually applied, so a
+  region a user block covered keeps its old lines.
+- **ours**: what is on disk now.
+- **theirs**: the new pack.
+
+The rule is per line, not per hunk. Base is aligned with each side (line LCS,
+one block above a million cells) and the lines a side changed or removed form
+blocks. A block of **ours** that differs from base is a USER block: it is
+emitted whole and every pack block overlapping it is dropped, so the pack
+change that collided is left for a later pack and never written over the user
+line. Every other region takes **theirs**, lines the pack added included. Where
+both sides only insert at the same place, the user's lines come first and the
+pack's additions follow.
+
+Correction (2026-12-14, tk-98547f): the alignment is now exact in linear memory
+(Hirschberg's divide and conquer), so the "one block above a million cells"
+limit stated above is superseded: a file of a few thousand lines is merged line
+by line. A file past the alignment bound (16M cells, base lines x side lines) is
+left alone and reported `large`, with its previous base snapshot kept so a later
+pack can try again. The old sentence stays above, as the keep-every-line rule
+requires.
+
+An insertion of one side anchored inside a block of the other side is emitted
+after that block: a line the user added between two lines the pack rewrites
+survives, and a pack line added between two lines the user rewrote is applied.
+Neither side loses a line to the other.
+
+Per-file decisions (`PackApply.plan`, `PackApply.removal`), all reported, none
+asked:
+
+| Situation | Result |
+| --- | --- |
+| absent on disk, no base snapshot | `create`: the whole file is written |
+| on disk, byte-identical to the pack | `unchanged` |
+| no base snapshot, differs from the pack | `skip`: left alone and reported |
+| base snapshot present, the user deleted the file | `keep`: never recreated |
+| base snapshot present, the merge changes the file | `update`: merged bytes written |
+| dropped by the pack, still equals base | `delete` |
+| dropped by the pack, the user changed it | `keep` |
+| dropped by the pack, already absent | `gone`: only the state row goes |
+| base snapshot present, past the alignment bound | `large`: left alone and reported |
+
+A written file becomes the next base snapshot, with its digest recorded: the
+previous base with only the pack changes that were applied. A pack change
+deferred by a collision is therefore still offered by a later pack, instead of
+being taken for a line the user deleted.
+Auto-apply is now safe by construction and on by default: the merge cannot
+overwrite a user line. A package install re-adopts the pack of that app even at
+an unchanged tag (`apps.tsv` remembers the package), and a newer release is
+adopted on every check.
+
+The screen is a read-only report: per file its destination, what happened
+(`create`, `update`, `unchanged`, `skip`, `keep`, `delete`, `gone`) and the
+counts of lines kept, updated and added, in the theme tokens `--pack-del` and
+`--pack-add` on the normal text. The two icon-only buttons apply all or deny
+all of the pack; there is no per-line prompt.
+
+`tests/assistant/PackMergeTest.java` and `PackApplyTest.java` cover the merge
+on the host: unchanged, user-edited, added, removed, both sides inserting, a
+per-line change beside a user line, CRLF bytes, and every decision of the
+table, a user insertion inside a pack block, a pack insertion inside a user
+block, and the next base of a deferred and of an applied region. `PackStoreTest.java` covers the base snapshot read back, its digest
+check, the recorded app and the removal of a dropped destination. The two new
+tests were written first: before `PackMerge` and `PackApply` existed they
+failed to compile on the host (red), then passed against the implementation
+(green), and one of them caught a lost user block when a pack block covered it.

@@ -23,6 +23,7 @@ the same page.
 | [[media-notices]] | Thor media apps, third-party notices, Android 17 compatibility |
 | [[performance]] | Performance governor |
 | [[pixel-shift]] | OLED pixel shift from a system_server service |
+| [[Technique-Config-Packs]] | Config packs: app settings from a verified release, merged in three ways, user lines never touched |
 | [[release]] | Release delivery below the release asset limit |
 | [[Handoff-Current-State]] | Removable volumes: btrfs and NTFS through vold and the kernel drivers (section of 2026-12-13) |
 | [[thor-assistant-third-party-notices]] | Third-party notices of every bundled npm package |
