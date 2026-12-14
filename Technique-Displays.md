@@ -88,6 +88,8 @@ it (after boot, after a touch on the bottom, or without any touch), and in that 
 
 ## Gesture navigation on the bottom panel (tk-5b08c5, 2026-12-13)
 
+Superseded by tk-e798bc (section below): the two patches described here are removed from the build.
+
 Status: **cause proven in the sources and on the console, fix merged into `flow` (PR #49, `96ac919`), nothing flashed**.
 Owner report 2026-12-13: gesture navigation works on the top screen, never on the bottom one,
 which keeps its three-button bar (the 96 px inset of tk-f30e33 b).
@@ -159,3 +161,62 @@ behaviour on the console after a flash. Expected after flashing: display 1
 `mNavMode=NO_BUTTON`, no back/home/recents buttons on the bottom panel, a gesture handle, the
 `navigationBars` inset at the gesture size instead of 96 px, and a
 `DisplayBackGestureHandler (displayId=1)` entry. Check with the same three dumps above.
+
+## No system gesture or bar on the bottom panel (tk-e798bc, 2026-12-14)
+
+Status: **written and checked on the host, not committed (owner order needed to delete the
+superseded patches), no ROM built, nothing flashed**.
+
+Owner 2026-12-14: the bottom screen is the one used for touch, gestures there get in the way.
+
+| What is suppressed | How | Proof in the synced tree |
+| --- | --- | --- |
+| Taskbar (the bar with back, home, recents, or the gesture handle) | `initPerDisplayResource` returns null for a built-in non-primary display, so no window and no inset | `quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java:433-485` |
+| SystemUI navigation bar | nothing to patch: skipped on a non-default display while connected-display taskbars are on | `NavigationBarControllerImpl.java:422-429` |
+| Swipe up (home, recents) | no `InputMonitorCompat("swipe-up")` on that display, so the launcher never sees its input stream | `quickstep/src/com/android/quickstep/TouchInteractionHandler.java:314-330`, class `InputResource` |
+| Back edge swipe | upstream behaviour restored: no handler unless desktop mode is supported on the display | `EdgeBackGestureHandler.java:724-729` |
+
+Launcher3 again reports three-button mode for that display (`WindowManagerProxy.java:518-523`),
+which has no visible effect without a taskbar. The retired framework patch stays under
+`overlay/branding/framework/retired/`: `restore_framework` reads it to clean the persistent
+build tree, and nothing applies it.
+
+The bottom launcher keeps its apps button (`SecondaryDisplayQuickstepDelegateImpl`:
+built-in displays report no connected-display taskbar). Its sources hold no one-finger app
+drawer swipe for a built-in display: the only swipe detector needs a two-finger trackpad
+swipe on an external display.
+
+Expected after flashing: `dumpsys window displays` shows no `mNavigationBar` and no
+`navigationBars` inset on display 1; the TouchInteractionService dump lists one
+`InputMonitorResource` (displayId=0). This should also stop the stuck recents of tk-751c8a.
+
+### 2026-12-14 20:07Z, correction of the section above (tk-e798bc)
+
+Where the two differ, this addendum is current.
+
+- State: still not committed. The owner has to accept the full replacement of the tk-5b08c5
+  launcher patch. Nothing flashed, no ROM built.
+- No patch is retired or deleted: both tk-5b08c5 patch files keep their names.
+  `overlay/branding/launcher/navigation-mode-secondary-display.patch` now holds the taskbar and
+  swipe-up monitor changes, so there is no `framework/retired/` directory and no change in
+  `scripts/lib.sh`.
+- Back edge swipe: `edge-back-internal-display.patch` now creates no back handler for a built-in
+  non-primary display, whether it is added later or present when the handler is enabled, desktop
+  capable or not (`EdgeBackGestureHandler.java`, `onDisplayAddSystemDecorations` and the enable
+  loop). External displays keep the upstream behaviour.
+- Checked on this host: `bash tests/test.sh` exit 0 (includes `git apply --check` on the synced
+  tree), `bash scripts/lint.sh` exit 0, javac of `EdgeBackGestureHandler.java` exit 0.
+
+### 2026-12-14 20:15Z, current state (tk-e798bc)
+
+This entry is current where it differs from anything above on this subject.
+
+- Committed. No ROM built, nothing flashed.
+- Both tk-5b08c5 patches stay. The taskbar and swipe-up monitor changes are in a new file,
+  `overlay/branding/launcher/no-gesture-secondary-display.patch`, applied after
+  `navigation-mode-secondary-display.patch`, which is unchanged: Launcher3 reports the device
+  navigation mode for that display (not three-button), with no taskbar to draw it.
+- Back edge swipe: `edge-back-internal-display.patch` creates no handler for a built-in non-primary
+  display, desktop capable or not. There is no `framework/retired/` directory.
+- Host checks: `bash tests/test.sh` and `bash scripts/lint.sh` exit 0; the four launcher patches
+  apply in sorted order on the synced HEAD.
