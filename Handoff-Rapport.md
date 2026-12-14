@@ -231,3 +231,9 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | Demand | State | Proof |
 | --- | --- | --- |
 | Gesture navigation active on the bottom screen too (owner live test 2026-12-13) | DONE-UNVERIFIED: merged in `flow` (PR #49, `96ac919`), no ROM, no flash | cause proven on console 156ea02 (`CP2A.260605.016`): display 1 `Taskbar` window `fillx96`, `navigationBars` inset `bottom=96` against 48 on display 0, `Taskbar at display 1 mNavMode=THREE_BUTTONS` against `NO_BUTTON` on display 0, `DisplayController.Info (displayId=1) navigationMode=THREE_BUTTONS`, and `EdgeBackGestureHandler` holding only `displayId=0`. Fix: `overlay/branding/launcher/navigation-mode-secondary-display.patch` (external-display test becomes `Display.TYPE_INTERNAL`, taskbar follows the device mode, overlay refresh covers every display) and `overlay/branding/framework/edge-back-internal-display.patch` (back gesture on a built-in display outside desktop mode), applied by `patch_launcher` and the new generic `patch_framework`. Both patches `git apply --check` clean on the synced tree HEAD; the four patched sources compile with the tree's javac and Kotlin 2.2.0 against the Soong classpaths; `tests/branding/test.sh`, `tests/test.sh`, `scripts/lint.sh` green; cause and expectations in [[Technique-Displays]] |
+
+## 2026-12-14 - release shape (tk-1b942b)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| One release per real change, automatic rebuilds update it, only the files needed to flash, Astraloid v1 | BRANCH PUSHED, merge and first real publication pending | 97eff07 on fix/tk-1b942b-release-shape; `bash tests/test.sh` and `bash scripts/lint.sh` rc0 |

@@ -79,3 +79,9 @@ Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
 | 2026-12-13 | The auto-merge job runs on every ticket branch by default; `TK_AUTO_MERGE=false` is the only off switch. It opens the pull request and merges it pinned to the tested sha, then deletes the branch. | The owner asked why eight green pull requests were waiting; the job needed a repository variable that only the owner can set, and tk refuses to merge a public repository itself. |
 | 2026-12-13 | Release publishing runs by default for the monthly build and a release-signed dispatch; `ASTRALOID_RELEASE_PUBLISH=false` disables it; the channel release `astraloid` is created once and edited afterwards. | Owner order: releases and the OTA page. The variable made a validated feature wait on a manual setting. |
 | 2026-12-13 | A branch this job merged is deleted by the job itself. | A push made with the job token starts no workflow, so the cleanup job never saw those merges and branches piled up. |
+
+## 2026-12-14, release shape (tk-1b942b)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-14 | One release per built commit (zip and five flash images); a rebuild of the same commit appends its dated zip; push to `main` publishes; product version is Astraloid v1.x (owner). | Owner: the releases were not conform, too many files, and the product is at v1. |

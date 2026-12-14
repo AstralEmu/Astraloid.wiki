@@ -243,3 +243,10 @@ entries from its `rawprogram` files first (`qdl` refuses to write the
 - Get help for the LineageOS side of this guide: the LineageOS subreddit,
   Discord, or #LineageOS on Libera.Chat (links in the wiki install page).
   Astraloid is not supported by LineageOS.
+
+## Update 2026-12-14 (tk-1b942b): download from the releases
+
+This replaces "Get the ROM" above for published builds: each GitHub release `v<major>.<minor>` holds
+`boot.img`, `dtbo.img`, `vbmeta.img`, `vendor_boot.img`, `recovery.img` (from its first build) and
+the ROM zip `astraloid-<version>-<date>-UNOFFICIAL-odin2thor.zip`; take the newest zip. Check a
+download against the SHA-256 digest GitHub shows for the asset (`sha256sum <file>`). See [[release]].
