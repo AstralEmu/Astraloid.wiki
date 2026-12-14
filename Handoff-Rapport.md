@@ -237,3 +237,9 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | Demand | State | Proof |
 | --- | --- | --- |
 | One release per real change, automatic rebuilds update it, only the files needed to flash, Astraloid v1 | BRANCH PUSHED, merge and first real publication pending | 97eff07 on fix/tk-1b942b-release-shape; `bash tests/test.sh` and `bash scripts/lint.sh` rc0 |
+
+## 2026-12-14 - release shape in flow (tk-1b942b)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| One release per built change, rebuilds append their dated zip, only the flashable files, Astraloid v1 | MERGED in `flow` (PR #62, `0951f60`); first real publication pending | `97eff07` is an ancestor of `origin/flow`; re-checked on `origin/flow`: `bash tests/test.sh` rc0, `bash scripts/lint.sh` rc0; `tests/release/test.sh` and `tests/ota/test.sh` now assert the schedule and dispatch publication, the `signing=release` guard, the committed `version-major`, and the feed URL of the published tag with the LineageOS `version` field (79ca5af) |
