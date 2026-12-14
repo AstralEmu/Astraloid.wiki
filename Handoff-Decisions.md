@@ -97,3 +97,9 @@ Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
 | 2026-12-14 | The screen is a read-only report per file (what happened, lines kept / updated / added) with icon-only apply-all and deny-all; auto-apply is on by default. | Owner: no per-line prompt. With the merge unable to overwrite a user line, auto-apply no longer risks the user's content. |
 | 2026-12-14 | The user's own edits are detected against the base snapshot only, verified by its recorded SHA-256; a snapshot that does not match refuses the pack. | Merging against unknown content would silently treat a user line as ours=base and overwrite it. |
 | 2026-12-14 | The line alignment is exact in linear memory (Hirschberg); past 16M cells (base lines x side lines) the file is not merged: it is left alone, reported `large`, and its previous base snapshot is kept. | The previous quadratic table refused to align above 1M cells and then treated the whole file as a user block, silently dropping every pack change to a file of about a thousand lines and recording it as unchanged. A probe on 1500 lines printed changed=false; the bound now fails loud instead. |
+
+## Config packs: an absent file is written whole (tk-98547f)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-15 | A pack destination absent from disk is written whole, even if a pack applied it before. | The owner request states it; an absent file holds no user line. Red then green in tests/assistant/PackApplyTest.java. |

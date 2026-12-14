@@ -202,6 +202,12 @@ asked:
 | dropped by the pack, still equals base | `delete` |
 | dropped by the pack, the user changed it | `keep` |
 | dropped by the pack, already absent | `gone`: only the state row goes |
+
+Correction (tk-98547f): a destination absent from disk is written whole, also
+when a previous pack had applied it (`create`). There is no user line in an
+absent file. This supersedes the "base snapshot present, the user deleted the
+file -> `keep`: never recreated" row of the table above, as the owner request
+states that an absent file is written whole.
 | base snapshot present, past the alignment bound | `large`: left alone and reported |
 
 A written file becomes the next base snapshot, with its digest recorded: the
