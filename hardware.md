@@ -180,6 +180,15 @@ overlay layout, `overlay/product.mk` is not edited here; it must gain exactly:
 $(call inherit-product-if-exists, vendor/extra/hardware/product.mk)
 ```
 
+## Status bar over the bottom panel (tk-12f60a)
+
+The bottom overlay covers the whole panel (tk-f30e33) and the system status bar
+is drawn above it. `ThorOverlay` reads the `statusBars()` inset of its window and
+gives it to the page: while the bar is visible the content starts below it and
+the panel's own clock and battery header is hidden; while the bar is hidden the
+header is shown. `tests/assistant/test.sh` renders the panel in both states.
+Not verified on a console.
+
 ## Tests
 
 `tests/assistant/test.sh` checks the absence of every dropped key and of the
