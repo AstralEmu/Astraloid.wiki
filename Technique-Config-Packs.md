@@ -127,7 +127,12 @@ strictness, every manifest refusal, the archive limits, the traversal and
 symlink refusals, the atomic write, the default-deny merge, the last-release
 parsing, the required digest, the checksum-asset fallback and the
 digest mismatch. It also checks the sources file, the UI contract (inline
-blocks, icon-only buttons, theme tokens, French dictionary) and this page.
+blocks, icon-only buttons, theme tokens, French dictionary) and this page. The
+three-way merge is covered by `tests/assistant/PackMergeTest.java` and
+`PackApplyTest.java`: a user line kept, a pack change applied beside it, a pack
+block colliding with a user block deferred and recorded in the next base, a
+large file merged line by line, and a file past the alignment bound reported
+`large` without being written.
 
 `tests/apps/test.sh` checks that `config-packs.sources` is installed by the
 product fragment and parses.
@@ -171,6 +176,14 @@ line. Every other region takes **theirs**, lines the pack added included. Where
 both sides only insert at the same place, the user's lines come first and the
 pack's additions follow.
 
+Correction (2026-12-14, tk-98547f): the alignment is now exact in linear memory
+(Hirschberg's divide and conquer), so the "one block above a million cells"
+limit stated above is superseded: a file of a few thousand lines is merged line
+by line. A file past the alignment bound (16M cells, base lines x side lines) is
+left alone and reported `large`, with its previous base snapshot kept so a later
+pack can try again. The old sentence stays above, as the keep-every-line rule
+requires.
+
 An insertion of one side anchored inside a block of the other side is emitted
 after that block: a line the user added between two lines the pack rewrites
 survives, and a pack line added between two lines the user rewrote is applied.
@@ -189,6 +202,7 @@ asked:
 | dropped by the pack, still equals base | `delete` |
 | dropped by the pack, the user changed it | `keep` |
 | dropped by the pack, already absent | `gone`: only the state row goes |
+| base snapshot present, past the alignment bound | `large`: left alone and reported |
 
 A written file becomes the next base snapshot, with its digest recorded: the
 previous base with only the pack changes that were applied. A pack change
