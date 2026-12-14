@@ -825,3 +825,27 @@ it"). On the console, without Google apps, the installer of record is empty, als
 Verified on console 156ea02: the XML merged by `astraloid-obtainium-prefs` run by hand as root,
 then Aurora Store installed from Obtainium with no system dialog, the "unknown apps" permission
 at its default, initiating package `com.android.shell`. Not verified: ROM build, first boot.
+
+## microG in the list, optional (2026-12-14, tk-fc9de3)
+
+`apps.sources` declares two entries from the `microg/GmsCore` GitHub releases:
+`com.google.android.gms` (microG Services) and `com.android.vending` (microG Companion),
+official builds (not `-hw`). Nothing is preinstalled, downloaded at build time or shipped.
+
+- **Conflict.** Do not install them on a console where Google apps were added by hand: same
+  package ids. Each entry carries that note in Obtainium.
+- **Signature spoofing** is built into LineageOS (`MicrogUtils`), no patch here. It applies only
+  on debuggable builds (the default `userdebug`) to APKs signed with the microG key: a `user`
+  build would not spoof.
+- **Companion version.** Its version name (0.3.18.40226) never matches the release tag
+  (v0.3.18.252432): compared, Obtainium offers the same update for ever. The entry sets
+  `versionDetection` off (`MICROG_COMPANION_TRACK=release`).
+- **Installer identity.** With the Companion installed, `com.android.vending` exists, so Android
+  keeps the Play identity Obtainium requests. This supersedes, for that case, "Play identity is
+  not recorded" above. Removing the Companion empties the installer of record again.
+
+Verified on console 156ea02 (Obtainium 1.7.5, JSON pushed by `adb`): both entries resolve and
+install through Shizuku without a system dialog; the microG self-check ticks signature spoofing
+and both signatures; microG Services and Aurora Store then show installer `com.android.vending`;
+the Companion shows no pending update. All test apps were uninstalled. Not verified: Google
+account sign-in, push messaging, any app relying on microG, the ROM build, first-boot seeding.
