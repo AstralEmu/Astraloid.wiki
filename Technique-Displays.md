@@ -220,3 +220,47 @@ This entry is current where it differs from anything above on this subject.
   display, desktop capable or not. There is no `framework/retired/` directory.
 - Host checks: `bash tests/test.sh` and `bash scripts/lint.sh` exit 0; the four launcher patches
   apply in sorted order on the synced HEAD.
+- Correction of the "Superseded by tk-e798bc" line under the tk-5b08c5 title: the two patches are
+  not removed from the build, both stay.
+- Merged into `flow` by PR #67 (merge commit `78b53eb`). The "not committed" states written above
+  are past.
+- App drawer on the bottom home: the apps button. `SecondaryDragLayer.java` only feeds its swipe
+  detector with a two-finger trackpad swipe (`usingTwoFingerSwipeOnConnectedDisplay`), so upstream
+  has no one-finger drawer swipe there; the patches do not touch it.
+
+### 2026-12-14 21:00Z, recents on both panels with a move action (tk-07c392)
+
+Branch `feature/tk-07c392-recents-move`, commit `2719fe5`, patch
+`overlay/branding/launcher/recents-both-panels.patch` (applied by `patch_launcher` in sorted
+order, after `hide-shizuku`). Not merged, no ROM built, nothing flashed.
+
+- Rules in `quickstep/util/PanelRouting.java`: a recents view lists a task when the task is on
+  its own display, or when the view is the top panel and the task is on another built-in panel;
+  recents asked for on a built-in secondary display open on the top one; the move target of a
+  top task is the first built-in secondary display, of a secondary task the top one, of an
+  external display none. `BuiltInPanels.java` supplies the displays (`DisplayManager`,
+  `Display.TYPE_INTERNAL`).
+- `RecentsFilterState.getPanelFilter(context, displayId)` replaces the display-id filter in
+  `RecentsView` (`onTaskRemoved`, `reloadIfNeeded`), and `onTaskDisplayChanged` keeps a card
+  whose task moved to a listed panel, so a moved app stays in the list.
+- `TaskShortcutFactory.MOVE_TO_SCREEN` is registered in `TaskOverlayModule`; its label is
+  "Move to top screen" / "Move to bottom screen" (`values`, `values-fr`). It calls
+  `RecentsView.moveTaskToPanel`: the recents animation finishes to home, then
+  `startActivityFromRecents` with `launchDisplayId` and `WINDOWING_MODE_FULLSCREEN`
+  (the call `TaskView.launchAsStaticTile` makes), so the task is moved, not restarted; home is
+  shown on top when the task went down.
+- `TaskView.launchWithoutAnimation` launches on the display of the task, not on the display of
+  the TaskView window: a card of the top list can be a bottom task.
+- `OverviewCommandHelper` maps the recents commands to the panel that shows recents, once per
+  distinct display, so an AYN hold while the bottom panel is focused opens the top list once.
+
+Proof on this host (all on `2719fe5`): the patch applies to the synced tree HEAD
+(`git apply --check`, `packages/apps/Launcher3`); the `PanelRouting` rules run through
+`tests/branding/PanelRoutingTest.java`; the patched `PanelRouting`, `BuiltInPanels`,
+`RecentsFilterState`, `RecentsView` and `TaskShortcutFactory` compile with the tree JDK 21
+javac against the Soong classpath and `Launcher3QuickStep.jar`; `TaskView.kt`,
+`OverviewCommandHelper.kt` and `Modules.kt` compile with the tree kotlinc 2.2.0; `bash
+tests/test.sh` and `bash scripts/lint.sh` exit 0.
+
+Not proven: the Soong build, the screen, and the move itself on the console. The French labels
+use \u00e9 and \u2019 escapes: the repository guard refuses accented characters in tracked files.

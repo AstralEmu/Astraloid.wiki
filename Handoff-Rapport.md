@@ -232,6 +232,55 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | --- | --- | --- |
 | Gesture navigation active on the bottom screen too (owner live test 2026-12-13) | DONE-UNVERIFIED: merged in `flow` (PR #49, `96ac919`), no ROM, no flash | cause proven on console 156ea02 (`CP2A.260605.016`): display 1 `Taskbar` window `fillx96`, `navigationBars` inset `bottom=96` against 48 on display 0, `Taskbar at display 1 mNavMode=THREE_BUTTONS` against `NO_BUTTON` on display 0, `DisplayController.Info (displayId=1) navigationMode=THREE_BUTTONS`, and `EdgeBackGestureHandler` holding only `displayId=0`. Fix: `overlay/branding/launcher/navigation-mode-secondary-display.patch` (external-display test becomes `Display.TYPE_INTERNAL`, taskbar follows the device mode, overlay refresh covers every display) and `overlay/branding/framework/edge-back-internal-display.patch` (back gesture on a built-in display outside desktop mode), applied by `patch_launcher` and the new generic `patch_framework`. Both patches `git apply --check` clean on the synced tree HEAD; the four patched sources compile with the tree's javac and Kotlin 2.2.0 against the Soong classpaths; `tests/branding/test.sh`, `tests/test.sh`, `scripts/lint.sh` green; cause and expectations in [[Technique-Displays]] |
 
+## 2026-12-13 22:00Z - owner questions while the ROM builds
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Holding the AYN button opens the recents screen (the console has no recents key) | IN-PROGRESS: merged in `flow` (`304e5b7`, PR #50), no ROM, no flash | `85cb35d`: `ThorKeyService` times a 600 ms hold of `KEYCODE_F24` and injects `KEYCODE_APP_SWITCH` through `InputManager.injectInputEvent`; `INJECT_EVENTS` declared and allowlisted; a short press keeps opening the assistant. `tests/assistant/test.sh`, `tests/test.sh`, `scripts/lint.sh` green; ticket tk-a84bba |
+| btrfs card writable | OPEN, blocked by the on-disk format | block-group-tree is a 6.1 feature and no 5.15 backport exists; the card **mounts read-only today** (console 156ea02, `mount -t btrfs -o ro /dev/block/mmcblk1p1` rc 0, label "AYN Thor"); the writable route is one offline conversion (`btrfstune --convert-from-block-group-tree`, installed on the owner PC) or a kernel bump; tk-b611d1 |
+| 16 KB pages instead of 4 KB | BLOCKED, proven | the page size is `CONFIG_ARM64_16K_PAGES`, reachable in this tree, but `/data` and `/metadata` are f2fs (`adb shell mount`) and this 5.15 tree refuses any other page size (`fs/f2fs/super.c:4814-4816` "F2FS not supported on PAGE_SIZE(%lu) != %d"): the ROM would not mount /data. Android 16 asks for 16K-compatible apps, not a 16K kernel. Ticket tk-1cbe10 |
+| Final ROM with every fix of the evening | IN-PROGRESS | `flow` `304e5b7`; build run 49170016616 dispatched 22:04Z with `signing=release`; runs 49167864872 (21:43Z) and the 05:30 cron were cancelled so one build ships everything |
+
+## 2026-12-13 22:30Z - night orders
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Converted btrfs card writable on the console (tk-b611d1) | DONE-PROVEN | owner: card in the console, writing works |
+| Pin the touch keyboard to the bottom panel, button in the keyboard UI, bottom by default (tk-ba0999) | IN-PROGRESS | agent ae276679aea07d4ba |
+| Console left to the agent for the night; no factory reset (adb would be lost) | IN-PROGRESS | plan: after run 49170016616, install the ROM by A/B update_engine from Android (data and adb kept), then check the fixes |
+
+## 2026-12-14 00:11Z - ROM run 49170016616
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Final ROM with every fix of the evening, published whole on GitHub (tk-e1dd9a) | DONE-UNVERIFIED on console: built and published, not yet installed | run 49170016616 rom+release success; release astraloid: zip + 5 images dated 20261213 |
+| OTA feed (tk-6199d3) | BLOCKED, owner act | pages job: "Branch flow is not allowed to deploy to github-pages due to environment protection rules"; main is 246 commits behind flow and the monthly cron runs from main: promotion flow -> main by the owner |
+
+## 2026-12-14 01:19Z - keyboard merged, console left as is
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Keyboard pinned to the bottom panel by default, pin button (tk-ba0999) | DONE-UNVERIFIED in ROM: seen on console with pushed modules; open: re-pin applies at next focus, first focus after boot sometimes empty; LatinIME became privileged (owner to validate) | e7953c3, PR #51, flow d28c145 |
+| Install the night ROM on the console | BLOCKED, owner yes | overlayfs from the module pushes; restore refused (gray zone, owner away) |
+
+## 2026-12-14 04:05Z - morning ROM
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| ROM with every fix including the keyboard pin | DONE-UNVERIFIED on console | run 49190904098, flow d28c145, astraloid-24.0-20261214 zip |
+
+## 2026-12-14 - debloat: calculator and browser (tk-8c5560)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Disable the LineageOS calculator and browser on first boot | DONE-UNVERIFIED in ROM: host tests pass, not merged; an already installed console does not get them (`astraloid_default_debloat`=1) | aea8131, branch fix/tk-8c5560-debloat-calc-browser |
+
+## 2026-12-14 - debloat merge state (tk-8c5560)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Disable the LineageOS calculator and browser on first boot | MERGED into flow, supersedes the "not merged" row above; DONE-UNVERIFIED on a console | 760ef2c, merge 7931076 (PR #52), host test rc0 |
+
 ## 2026-12-14 - release shape (tk-1b942b)
 
 | Demand | State | Proof |
@@ -249,3 +298,14 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | Demand | State | Proof |
 | --- | --- | --- |
 | Stricter assertions of the release shape (schedule and dispatch publication, signing guard, committed major, feed URL) | MERGED in `flow` (PR #63, `3fe30d2`) | `79ca5af`; tk run 49344287445 success on that sha; `bash tests/test.sh` and `bash scripts/lint.sh` rc0 |
+
+## 2026-12-14: Updater app rebrand and release text (tk-2645e6)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| "le background de mis a jours montre lineage [...] c'est a rebrand"; update texts based on the GitHub release description | DONE-UNVERIFIED on console | branch `fix/tk-2645e6-updater-brand`; `bash tests/test.sh`, `scripts/lint.sh`, `scripts/gate-python.sh` rc0 |
+## 2026-12-14 21:00Z - recents of both panels, with a move action (tk-07c392)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Recents only on the top panel, listing the tasks of both panels, each card with an action that sends the app to the other panel; no recents on the bottom; the AYN hold opens recents on top; a moved app keeps running | BUILT, NOT VERIFIED on a console | `feature/tk-07c392-recents-move` `2719fe5` (pushed), `overlay/branding/launcher/recents-both-panels.patch`, Technique-Displays section of the same date; `bash tests/test.sh` and `bash scripts/lint.sh` exit 0; javac and kotlinc 2.2.0 of the tree compile the patched sources |

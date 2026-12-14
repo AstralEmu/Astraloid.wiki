@@ -79,9 +79,35 @@ Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
 | 2026-12-13 | The auto-merge job runs on every ticket branch by default; `TK_AUTO_MERGE=false` is the only off switch. It opens the pull request and merges it pinned to the tested sha, then deletes the branch. | The owner asked why eight green pull requests were waiting; the job needed a repository variable that only the owner can set, and tk refuses to merge a public repository itself. |
 | 2026-12-13 | Release publishing runs by default for the monthly build and a release-signed dispatch; `ASTRALOID_RELEASE_PUBLISH=false` disables it; the channel release `astraloid` is created once and edited afterwards. | Owner order: releases and the OTA page. The variable made a validated feature wait on a manual setting. |
 | 2026-12-13 | A branch this job merged is deleted by the job itself. | A push made with the job token starts no workflow, so the cleanup job never saw those merges and branches piled up. |
+## 2026-12-13, long-term maintenance (owner decision)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-13 | No automated "keepalive" commit. The owner keeps the repository alive himself (a real change every couple of months). | GitHub disables the scheduled workflows of a public repository after 60 days without repository activity, and a disabled workflow refuses every trigger until re-enabled (docs.github.com). A machine-made commit would be activity unrelated to the publication of the project, which the owner judges unfair use. |
+| 2026-12-13 | GitHub Pages is enabled (owner setting done days ago); the feed answering 404 is only the absence of a successful deploy so far. | The pages job was skipped in run 49137044705 because the release job failed before it; the first green release run deploys the feed. |
+
+## 2026-12-13, kernel page size (tk-1cbe10)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-13 | Stay on 4 KB pages (owner). | 375 of 403 closed aarch64 binaries under `vendor/ayn/**/proprietary` are aligned for 4 KB only; f2fs of this 5.15 tree refuses another page size. |
+
 
 ## 2026-12-14, release shape (tk-1b942b)
 
 | Date | Decision | Why |
 | --- | --- | --- |
 | 2026-12-14 | One release per built commit (zip and five flash images); a rebuild of the same commit appends its dated zip; push to `main` publishes; product version is Astraloid v1.x (owner). | Owner: the releases were not conform, too many files, and the product is at v1. |
+
+## 2026-12-14, Paris time zone label (tk-f29018)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-14 | The zone name is data: a `display_label` attribute on the SettingsLib `<timezone>` entry, read by name into a zone-id to label map; no zone id in Java. | Upstream shows the CLDR long name for a zone of the locale's country, which for a French locale is "heure normale d'Europe centrale" for Paris as for Brussels. A case for Europe/Paris would hardcode one city; the attribute leaves every zone without it on the upstream heuristic. |
+| 2026-12-14 | The Updater app shows the Astraloid release and its text through a static overlay and a build-time patch; `ro.lineage.build.version` is not changed. | The app filters updates on the LineageOS values; only the display may differ. The release tag is baked in the ROM and the publication refuses another one. |
+
+## 2026-12-14, no gesture navigation on the bottom screen (tk-e798bc)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-14 | The bottom screen has no system gesture (supersedes tk-5b08c5, gesture navigation on both screens). Reading taken by the agent: no navigation bar either, the physical buttons cover back and home. | Owner: the bottom screen is the one always touched, gestures there get triggered all the time. |
