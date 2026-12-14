@@ -36,6 +36,7 @@ the same page.
 | [[Technique-Rules]] | The code-law rulebook applied to the repository |
 | [[compile-audit]] | Compile audit of the overlay against the synced tree |
 | [[Technique-Displays]] | The two panels, the focus and the secondary launcher |
+| [[Technique-Keyboard-Pin]] | Keyboard pin button: show the keyboard on the bottom panel, setting and patches |
 
 ## Project memory
 
