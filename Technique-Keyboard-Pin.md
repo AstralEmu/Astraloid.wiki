@@ -34,7 +34,34 @@ The keyboard writes the setting; the framework observes it (window manager and i
 and applies it live, without reboot. The display of the keyboard window is chosen in
 `computeImeDisplayId`, at each input start.
 
+## Copy of the field above the keys (tk-06cd10)
+
+The field being typed in may be on the top panel, or under the keyboard, so the keyboard shows a
+copy of it above its keys, as the stock firmware does.
+`overlay/branding/latinime/mirror-field-secondary-display.patch` turns on the platform's extract
+view (`onEvaluateFullscreenMode`, `setExtractViewShown`) when the keyboard is on a built-in display
+that is not the default one, the field takes text and the keyboard is not floating. The extract
+layout is inflated in a `Theme.DeviceDefault.DayNight` context, so it follows the light and dark
+theme without any hard-coded colour.
+
+## Re-pin while a top-panel field is focused (tk-4be23e)
+
+The keyboard moves to the bottom panel at once. Two hides used to reach that panel right after the
+show, both found with a temporary trace in `system_server`:
+
+1. The panel has no IME window yet, so its empty control target reported "IME not requested".
+2. `updateImeTargetWindow` clears the input target of every other display
+   (`DisplayContent.setImeInputTarget(null)`), which told the panel's remote insets controller
+   "hidden".
+
+The framework patch ignores both on the pinned display while the default display has an input target.
+
 ## Observed on the console (userdebug, adb 156ea02)
+
+- With rebuilt `services.jar` and LatinIME pushed over the ROM (2026-12-14, not a flashed ROM): the
+  copy of the top field shows above the keys, in dark and in light; five scripted re-pins and three
+  pin-button cycles end with the keyboard drawn on the expected panel; typing reaches the top field;
+  the hide key and HOME still close it.
 
 - Pinned, field on the top panel: the keyboard shows on the bottom panel with the pin button; typing
   from the bottom panel writes into the top field.
@@ -44,14 +71,14 @@ and applies it live, without reboot. The display of the keyboard window is chose
 
 ## Limits and unproven
 
-- Re-pin while a field on the top panel is focused: the setting becomes 1 but the keyboard does not
-  reappear on the bottom panel until the focus changes (leave and re-open the field). The remote
-  insets control target of the bottom panel stays at "IME not requested" in that state.
+- Floating keyboard: the suggestion strip text overlaps the pin button (seen on 2026-12-14, not
+  fixed).
+- Voice dictation with the floating keyboard (tk-f45b66): not reproduced. The console has no speech
+  recogniser and no voice input method, so the mic key does nothing there.
 - The first field focus after a boot sometimes shows nothing on the bottom panel (same remote target
   state); a later focus shows it. Not compared with the stock ROM, so unknown if it already happens
   without this change.
-- Not tested: a single-panel device, a field on the bottom panel while pinned, the keyboard's hide
-  key while pinned.
+- Not tested: a single-panel device, a field on the bottom panel while pinned.
 - The top app is not resized for a keyboard that is on the other panel.
 
 - "Bottom panel" is the built-in display that is not the default display. On the Thor the default
