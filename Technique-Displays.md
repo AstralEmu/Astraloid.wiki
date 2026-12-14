@@ -264,3 +264,25 @@ tests/test.sh` and `bash scripts/lint.sh` exit 0.
 
 Not proven: the Soong build, the screen, and the move itself on the console. The French labels
 use \u00e9 and \u2019 escapes: the repository guard refuses accented characters in tracked files.
+
+### 2026-12-14 21:20Z, merged into flow (tk-07c392)
+
+Supersedes the "Not merged" state of the section above; the rest of it still holds.
+
+- Merged by PR #70, merge commit `01ee355` (tip of `origin/flow`). The branch content is
+  unchanged: `git diff 2719fe5 origin/flow -- overlay/branding/launcher tests/branding/recents.sh
+  tests/branding/PanelRoutingTest.java tests/test.sh` is empty.
+- CI on `2719fe5` (push event): build run 49392204071 success, tk run 49392204009 success.
+- Rechecked on this host: `bash tests/branding/recents.sh` -> `recents: ok`, `bash
+  tests/test.sh` -> `tests passed`, `bash scripts/lint.sh` exit 0.
+- Why the top list can carry bottom tasks: the launcher list comes from
+  `RecentTasks.getRecentTasksImpl` (`frameworks/base/services/core/java/com/android/server/wm/RecentTasks.java:1056`),
+  which walks the global `mTasks` of every display; the per-display filter the upstream launcher
+  applied (`RecentsFilterState.getDisplayIdFilter`) was what hid the other panel.
+- Why a moved task is not restarted: `startActivityFromRecents` with a launch display reaches
+  `RootWindowContainer.anyTaskForId(..., aOptions, ON_TOP)` (`RootWindowContainer.java:3681-3709`),
+  which resolves the target from `ActivityOptions.getLaunchDisplayId()` (`RootWindowContainer.java:3184-3198`)
+  and `reparent`s the running task. The launcher holds `INTERNAL_SYSTEM_WINDOW` and
+  `START_TASKS_FROM_RECENTS` (`quickstep/AndroidManifest.xml:29-33`), so the launch-on-display
+  check allows it (`ActivityTaskSupervisor.java:1316`).
+- Still not proven: the Soong build, the screen, and the move on the console.
