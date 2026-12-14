@@ -231,7 +231,7 @@ app. The AYN settings keys are still not written; each control is implemented:
 | Control | Implementation |
 | --- | --- |
 | Display Mode | Black system window over the disabled panel (swallows touch) and backlight 0; the AYN button restores a dark bottom panel |
-| Focus Lock | InputManager unique id association of each gamepad, as LineageOS AynParts; reset to Top at every boot, as the module |
+| Focus Lock | InputManager unique id association of each gamepad, as LineageOS AynParts; the lock the user picked is saved and re-applied at service start, across reboots (owner decision, tk-55a46e); Top only while nothing was picked |
 | Theme | UiModeManager night mode |
 | Trigger Mode | moorechip joystick "triggers" attribute: Normal = both, Arrow = digital (inferred, the stock meaning of Arrow is not documented) |
 | Bottom volume | Player gain of the applications visible on the bottom panel, on top of the media volume |
