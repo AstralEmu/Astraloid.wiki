@@ -23,6 +23,7 @@ the same page.
 | [[media-notices]] | Thor media apps, third-party notices, Android 17 compatibility |
 | [[performance]] | Performance governor |
 | [[pixel-shift]] | OLED pixel shift from a system_server service |
+| [[Technique-Config-Packs]] | Config packs: app settings applied from a verified release, with the inline red/green choice |
 | [[release]] | Release delivery below the release asset limit |
 | [[Handoff-Current-State]] | Removable volumes: btrfs and NTFS through vold and the kernel drivers (section of 2026-12-13) |
 | [[thor-assistant-third-party-notices]] | Third-party notices of every bundled npm package |
@@ -36,7 +37,6 @@ the same page.
 | [[Technique-Rules]] | The code-law rulebook applied to the repository |
 | [[compile-audit]] | Compile audit of the overlay against the synced tree |
 | [[Technique-Displays]] | The two panels, the focus and the secondary launcher |
-| [[Technique-Keyboard-Pin]] | Keyboard pin button: show the keyboard on the bottom panel, setting and patches |
 
 ## Project memory
 
