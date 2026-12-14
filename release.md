@@ -112,3 +112,25 @@ Eight assets were published, then the ROM zip failed: `curl: option --data-binar
 Reproduced with curl 8.5.0 (`ubuntu:24.04`): `--data-binary` fails on a 1396943737 byte file,
 `--upload-file` sends every byte. The script now streams with `--upload-file` (PR #42, flow
 `0df0dc3`). Not yet proven on the runner: run 49151919491.
+
+## Update 2026-12-14 (tk-1b942b): one release per built commit
+
+This update supersedes everything above about what is published and when.
+
+- A push to `main` (not a markdown-only one, `scripts/rom-needed.sh`), the monthly schedule and a
+  release-signed dispatch build and publish. `ASTRALOID_RELEASE_PUBLISH=false` still disables publication.
+- A build of a new commit creates release `v<major>.<minor>`, titled `Astraloid v<version> (<date>)`:
+  major from the `version-major` file, minor after the latest `v<major>.*` tag, from 0.
+- Its assets are `astraloid-<version>-<date>-<type>-<device>.zip`, `boot.img`, `dtbo.img`,
+  `vbmeta.img`, `vendor_boot.img` and `recovery.img`. `build-info.txt`, the synced manifest and
+  `SHA256SUMS` stay in the CI `rom` artifact; GitHub shows a SHA-256 digest per release asset.
+- A rebuild of the same commit adds its dated zip only. The zip of the first build and the 4 newest
+  are kept (`ASTRALOID_RELEASE_KEEP`). A different same-day rebuild is named `<date>.<run number>`.
+- A new release stays a draft until every file is uploaded.
+- The `release_tag` dispatch input and `ASTRALOID_RELEASE_TAG` are removed. The old `astraloid`
+  release is neither edited nor deleted.
+- The Updater feed keeps version `24.0`: in the synced tree the Updater filters on build timestamp,
+  Android SDK level and build type, and only displays the version
+  (`UpdatesRepository.filterUpdates`, `util/InstallUtils.getBlockedReason`).
+
+Verified by `tests/release/test.sh` against a stub `curl`. Not verified: a real publication.
