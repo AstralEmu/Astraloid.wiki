@@ -156,7 +156,9 @@ Every destination is merged from three versions (`PackMerge`):
 - **base snapshot**: the exact bytes the previous pack applied, kept at
   `<files>/config-packs/base/<pack>/<dest>` and checked against the SHA-256 of
   `applied.tsv` before it is trusted; a snapshot that does not match refuses
-  the pack instead of merging against unknown content.
+  the pack instead of merging against unknown content. What is stored is the
+  previous base with only the pack changes that were actually applied, so a
+  region a user block covered keeps its old lines.
 - **ours**: what is on disk now.
 - **theirs**: the new pack.
 
@@ -168,6 +170,11 @@ change that collided is left for a later pack and never written over the user
 line. Every other region takes **theirs**, lines the pack added included. Where
 both sides only insert at the same place, the user's lines come first and the
 pack's additions follow.
+
+An insertion of one side anchored inside a block of the other side is emitted
+after that block: a line the user added between two lines the pack rewrites
+survives, and a pack line added between two lines the user rewrote is applied.
+Neither side loses a line to the other.
 
 Per-file decisions (`PackApply.plan`, `PackApply.removal`), all reported, none
 asked:
@@ -183,7 +190,10 @@ asked:
 | dropped by the pack, the user changed it | `keep` |
 | dropped by the pack, already absent | `gone`: only the state row goes |
 
-A written file becomes the next base snapshot, with its digest recorded.
+A written file becomes the next base snapshot, with its digest recorded: the
+previous base with only the pack changes that were applied. A pack change
+deferred by a collision is therefore still offered by a later pack, instead of
+being taken for a line the user deleted.
 Auto-apply is now safe by construction and on by default: the merge cannot
 overwrite a user line. A package install re-adopts the pack of that app even at
 an unchanged tag (`apps.tsv` remembers the package), and a newer release is
@@ -198,7 +208,8 @@ all of the pack; there is no per-line prompt.
 `tests/assistant/PackMergeTest.java` and `PackApplyTest.java` cover the merge
 on the host: unchanged, user-edited, added, removed, both sides inserting, a
 per-line change beside a user line, CRLF bytes, and every decision of the
-table. `PackStoreTest.java` covers the base snapshot read back, its digest
+table, a user insertion inside a pack block, a pack insertion inside a user
+block, and the next base of a deferred and of an applied region. `PackStoreTest.java` covers the base snapshot read back, its digest
 check, the recorded app and the removal of a dropped destination. The two new
 tests were written first: before `PackMerge` and `PackApply` existed they
 failed to compile on the host (red), then passed against the implementation
