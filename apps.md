@@ -784,3 +784,24 @@ Proof: `checkfc -t` with the upstream test data and the patched
 `private/file_contexts` returns 2 with exactly the two warnings of the ROM
 run; with the patched test data it returns 0 and prints nothing. ROM run
 pending.
+
+## Aurora Store and Aurora Droid in the list (2026-12-14, tk-fc9de3)
+
+`apps.sources` declares the two gitlab.com projects `AuroraOSS/AuroraStore` and
+`AuroraOSS/auroradroid`; `fetch-apps.sh` writes `apps/com.aurora.store.json` and
+`apps/com.aurora.adroid.json` with `scripts/list-entry.py` (category `Utilities`). Nothing of
+Aurora is downloaded at build time or shipped.
+
+- **Source.** GitLab releases, not F-Droid: the APK is an upload linked from the release text,
+  which Obtainium's `lib/app_sources/gitlab.dart` reads. F-Droid's suggested version of the
+  Store was 4.8.4 (code 76) while GitLab had 4.8.5.
+- **Filter.** A Store release holds `AuroraStore-<v>.apk`, `-hw-` and `-preload-`; the entry
+  keeps the first.
+- **Integrity.** gitlab.com publishes no digest: nothing is verified beyond HTTPS at first
+  install, and Android checks the signature on updates.
+- **Not added.** AuroraServices (last release 1.1.1, 2021): a privileged installer.
+
+Verified on console 156ea02 (Obtainium 1.7.5), the two JSON files pushed by `adb` into
+`app_data`: both listed under Utilities, Store 4.8.5 and Droid 2.0.1 resolved and installed
+with Obtainium as installer. The two apps were then uninstalled and the "unknown apps"
+permission reset. Not verified: ROM build, seeding by `astraloid-applist` on first boot.
