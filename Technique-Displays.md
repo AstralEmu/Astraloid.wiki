@@ -308,3 +308,18 @@ Correction of the merged patch; the move action itself is unchanged.
   (exit 1) before the hunk change, `recents: ok` (exit 0) after; `bash tests/test.sh`,
   `bash scripts/lint.sh`, the tree javac and kotlinc all pass on the fixed patch.
 - Still not proven: the Soong build, the screen, and the move on the console.
+
+### 2026-12-14 22:20Z, the French-label fix is in flow (tk-07c392)
+
+Supersedes the "branch content is unchanged" sentence of the 21:20Z entry: `origin/flow` now carries
+the French-label fix, merged by PR #72, merge commit `0a4ef81` (tip of `origin/flow`).
+
+- `git merge-base --is-ancestor 2719fe5 0a4ef81` exits 0, and so does the same for `84f3f5e`, the
+  tip of the fix branch. `git diff 84f3f5e 0a4ef81 -- overlay/branding/launcher/recents-both-panels.patch
+  tests/branding/recents.sh` is empty: flow ships the fixed hunk `@@ -190,1 +190,3 @@` with
+  `</resources>` as trailing context, and the test that rejects an append past the root.
+- Rechecked on this host at `0a4ef81` (detached worktree): `bash tests/branding/recents.sh` ->
+  `recents: ok`; `bash tests/test.sh` -> `tests passed`; `bash scripts/lint.sh` exit 0. The
+  test applies the patch to a copy of the synced tree HEAD `packages/apps/Launcher3` `b738420` and
+  parses the applied `values` and `values-fr` with ElementTree.
+- Still not proven: the Soong build, the screen, and the move on the console.
