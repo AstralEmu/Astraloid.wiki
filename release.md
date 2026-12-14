@@ -134,3 +134,12 @@ This update supersedes everything above about what is published and when.
   (`UpdatesRepository.filterUpdates`, `util/InstallUtils.getBlockedReason`).
 
 Verified by `tests/release/test.sh` against a stub `curl`. Not verified: a real publication.
+
+### 2026-12-14 (tk-1b942b): assertions of the publication shape, re-checked
+
+`tests/release/test.sh` now also asserts that the monthly schedule and the release-signed
+dispatch publish, that a test-signed dispatch cannot, that the release job waits for the ROM
+build and verifies `signing=release`, and that `version-major` is tracked by git (a CI checkout
+would otherwise have no major version). `tests/ota/test.sh` asserts the feed URL is the
+published tag and that its `version` field takes the LineageOS version from the zip name.
+Proof: `bash tests/test.sh` and `bash scripts/lint.sh` exit 0. Not verified: a real publication.
