@@ -310,3 +310,20 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | --- | --- | --- |
 | Recents only on the top panel, listing the tasks of both panels, each card with an action that sends the app to the other panel; no recents on the bottom; the AYN hold opens recents on top; a moved app keeps running | MERGED into `flow`, NOT VERIFIED on a console | PR #70, merge commit `01ee355`; `feature/tk-07c392-recents-move` `2719fe5` unchanged in it (`git diff` empty); CI on `2719fe5`: build 49392204071 success, tk 49392204009 success; `overlay/branding/launcher/recents-both-panels.patch`, Technique-Displays 21:20Z entry; `bash tests/branding/recents.sh`, `bash tests/test.sh` and `bash scripts/lint.sh` exit 0; javac and kotlinc 2.2.0 of the tree compile the patched sources |
 | French labels were appended after `</resources>` by the merged patch, so aapt2 dropped them | FIXED, NOT VERIFIED on a console | branch `fix/tk-07c392-fr-strings`; ElementTree parse of the applied file red then green, `bash tests/branding/recents.sh` red then green, `bash tests/test.sh` and `bash scripts/lint.sh` rc0 |
+
+## 2026-12-14 - config packs from a verified release (tk-98547f)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Config pack as a verified release asset, last-release detection, manifest, shared storage, atomic writes, applied digest, auto-apply on install and on a newer pack | built, not built by Soong, not seen on a console | `bash tests/assistant/test.sh` rc0 (PackManifest/Diff/Archive/Store/Client tests), `bash tests/apps/test.sh` rc0, `bash scripts/lint.sh` rc0, `bash scripts/gate.sh` rc0 |
+| Inline red/green choice per hunk, icon-only apply-all/deny-all, default deny, French and English | built, not seen on a console | `docs/Technique-Config-Packs.md`; the UI builds (tsc + vite singlefile), prettier and oxlint pass |
+
+
+## 2026-12-14 - config pack updated forever without touching a user line (tk-98547f)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Three-way merge per file (base snapshot + digest, ours, theirs), user line never touched, pack lines otherwise applied, foreign file left alone and reported | built, host-tested, not seen on a console | `tests/assistant/PackMergeTest.java`, `PackApplyTest.java`, `PackStoreTest.java`; `PackMerge`, `PackApply`, `PackStore.readBase/writeBase` |
+| Read-only per-file report (kept / updated / added), icon-only apply-all and deny-all, no per-line prompt, French and English, theme tokens | built, UI bundle not rebuilt here | `overlay/thor-assistant/ui/src/components/config-packs.tsx`, `lib/i18n.ts` |
+| Auto-apply on install (LauncherApps, including an unchanged tag through `apps.tsv`) and on a newer pack; nothing baked in the image | built, not seen on a console | `ConfigPacks.refresh(String)`, `ConfigPacks.adopt` |
+| v1 limit in UI and docs: an app private /data/data config out of scope | stated | `pack.limit` in both dictionaries; `docs/Technique-Config-Packs.md` |
