@@ -189,3 +189,9 @@ portable-storage context= option, which vold may not apply to an ntfs3 superbloc
 | Release and OTA page published by default (owner order) | DONE-UNVERIFIED | tk-ae4c20: `ASTRALOID_RELEASE_PUBLISH != 'false'`; the channel release is created once; next ROM run 49118981453 (flow `07dc58a`); the Pages feed still needs the owner's Settings > Pages > Source = GitHub Actions |
 | Host test toolchain green on flow | DONE-PROVEN | tk-d77582: SC2337 in three test scripts; flow `e7cfd89` passes `bash tests/test.sh` and `scripts/lint.sh` on this host |
 | L1 cleanup | DONE-PROVEN | 13 merged remote branches deleted by hand, 34 local branches and their clean worktrees pruned (`scripts/prune-merged.sh --apply`); 8 branches left on purpose (unmerged or no commit of their own) |
+
+## 2026-12-14: button mode (tk-3533c1)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Optional HOME/BACK per screen mode, toggle in Thor Assistant, default stock, persistent | DONE-UNVERIFIED on console | branch `feature/tk-3533c1-button-mode`, `cd488c9`; `bash tests/test.sh` and `scripts/lint.sh` rc0 |

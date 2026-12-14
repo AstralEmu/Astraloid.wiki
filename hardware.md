@@ -244,3 +244,40 @@ The fan slider added by the port is gone (the module UI only shows the value).
 Not ported: the module's OOM score loop. Unverified: ROM build, SELinux policy
 build, behaviour on a console.
 
+## Button mode (tk-3533c1)
+
+Optional, off by default, toggled in the Thor Assistant panel (`Button Mode`, in the cell the OLED repair
+control left). The choice is the `button_mode` boolean of the app's `thor` preferences, so it survives a
+reboot.
+
+| Pad button | Short press | Long press |
+| --- | --- | --- |
+| HOME | back on the top panel | home on the top panel |
+| BACK | back on the bottom panel | home on the bottom panel (`SECONDARY_HOME`) |
+
+The top panel is the default display, the bottom one is found by `ThorDisplays.secondary`; without a second
+panel the keys stay stock. The long press delay is the system one (`ViewConfiguration`).
+
+Proof from the synced sources:
+
+- `frameworks/native/services/inputflinger/dispatcher/InputDispatcher.cpp:4646-4653`: a key the input filter
+  consumes is never queued. `PhoneWindowManager` handles HOME in `interceptKeyBeforeDispatching`
+  (`:6884`), which only sees queued keys, so the accessibility filter is early enough and no patch is needed.
+  `interceptKeyBeforeQueueing` runs before the filter; for HOME it only handles waking.
+- Injected keys do not go back through the filter (`injectInputEvent` in the same file), so the software back
+  and the injected keys are not caught again.
+- `PhoneWindowManager.handleHomeShortcuts` keeps one handler per display id, and
+  `RootWindowContainer.startHomeOnTaskDisplayArea` starts `SECONDARY_HOME` on a secondary display.
+- `overlay/input` is unchanged.
+
+Limits:
+
+- Only keys of a device with the gamepad source are taken. An external gamepad with HOME or BACK follows the
+  same mode.
+- While the recents screen is open, a long BACK closes recents instead of going home on the bottom panel
+  (`PhoneWindowManager.launchHomeFromHotKey`).
+- A long-press-back action set by the user in LineageOS is detected before the filter and would still fire
+  (its default is none, `config_longPressOnBackBehavior=0`).
+
+Not verified on a device: nothing was built as a ROM or run on the console.
+

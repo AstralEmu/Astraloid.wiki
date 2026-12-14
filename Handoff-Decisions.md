@@ -70,3 +70,11 @@ Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
 | Date | Decision | Why |
 | --- | --- | --- |
 | 2026-12-13 | The portable-storage context= applies to btrfs only; ntfs3 gets a private type in `sdcard_type` through genfscon and is mounted without context=. | vold may not relabel the unlabeled superblock an ntfs3 mount starts from (the type has no fs_use or genfs entry); genfscon needs no relabel and matches vfat and exfat. |
+
+## 2026-12-14, button mode (tk-3533c1)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-14 | HOME short is back and long is home on the top panel; BACK short is back and long is home on the bottom panel; off by default (owner). | Owner request, table validated. |
+| 2026-12-14 | The mode lives in the existing accessibility key filter and injects stock keys with a display id; no framework patch (agent). | The filter consumes HOME before the window manager handles it, and an injected HOME keeps the stock per-display home, keyguard and screensaver behaviour. |
+| 2026-12-14 | Every gamepad is concerned, not only the built-in one (agent). | The filter runs on keycodes and input sources; no device id or name is hardcoded. |
