@@ -358,3 +358,39 @@ the French-label fix, merged by PR #72, merge commit `0a4ef81` (tip of `origin/f
   `git -C ~/.cache/astraloid/tree/packages/apps/Launcher3 apply --check` on the patch exits 0.
 - Still not proven: the Soong build, the screen, the move and the French labels on the console.
 
+### 2026-12-15, black card of an app open on the other panel (tk-f6a3bf)
+
+Symptom (owner, console 156ea02, ROM 3d022dc): an app open on the bottom panel is a black card in the
+top recents list (`recents-both-panels.patch`, tk-07c392).
+
+Reproduced on the console (read-only, one launch): `am start --display 1 -n com.android.settings/.Settings`,
+then `input -d 0 keyevent KEYCODE_APP_SWITCH`. `dumpsys activity activities`: display 1 holds
+`Task{de9aaf4 #71 type=standard A=1000:com.android.settings.root ... visible=true}`, display 0 only home
+(`#58`). `screencap -d 4630946441858561667` (top) shows the recents with the Settings card as an empty dark
+rectangle; `screencap -d 4630946482288158084` (bottom) shows Settings running.
+
+Proof of the cause: `logcat` (tag `b/417220811`, `TaskUiStateMapper.kt:92`) on the opening of recents:
+`Task id: 71, thumbnailData: ThumbnailData(thumbnail=null, ... snapshotId=0), isLocked: false`, and
+`TasksRepository.kt:280`: `Current thumbnail: null, replacing with null`. The card state is then
+`BackgroundOnly` (`TaskUiStateMapper.kt:84-92`: `thumbnailData?.thumbnail == null`), a plain background.
+Why it is null: `TaskThumbnailCache.getThumbnail` (the two coroutine loaders) only calls
+`ActivityManagerWrapper.getTaskThumbnail` = `ActivityTaskManagerService.getTaskSnapshotInner`
+(`ActivityTaskManagerService.java:4633-4651`), which reads the snapshot cache or the disk; the system takes
+a snapshot when a task stops being visible, and this task is still visible on the other panel. The live tile
+(`TaskViewModel.kt:108`, `runningTaskIds`) only covers the running task of the recents animation, on the
+default display. The older `getThumbnailInBackground` (`TaskThumbnailCache.kt:273-276`) already falls back
+to `takeTaskThumbnail`; the two coroutine loaders do not.
+
+Fix: `overlay/branding/launcher/recents-other-panel-snapshot.patch` (own file, sorted after
+`recents-both-panels.patch`, independent of it, `git diff` of the synced tree). `TaskThumbnailCache.loadThumbnail`
+asks the stored snapshot first; when there is none and `task.key.displayId != Display.DEFAULT_DISPLAY` it takes
+a fresh one (`takeTaskThumbnail` -> `SnapshotController.takeTaskSnapshot`, any visible task, display independent,
+`SnapshotController.java:413-440`). Tasks of the default display are untouched.
+
+Proof on this host: `bash tests/branding/recents.sh` red before the patch existed
+(`recents: the other panel snapshot patch is missing`, exit 1), green after (`recents: ok`); the patch
+applies to the synced Launcher3 HEAD; the patched `TaskThumbnailCache.kt` compiles with the tree kotlinc
+2.2.0 against the Soong `classpath.rsp` and `Launcher3QuickStep.jar` (exit 0, no error).
+
+Not proven: the Soong build, and the fix on a flashed ROM (the card showing the app). Not run on the console:
+the framework call `takeTaskSnapshot` for a task of display 1 (read from source only).
