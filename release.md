@@ -143,3 +143,38 @@ build and verifies `signing=release`, and that `version-major` is tracked by git
 would otherwise have no major version). `tests/ota/test.sh` asserts the feed URL is the
 published tag and that its `version` field takes the LineageOS version from the zip name.
 Proof: `bash tests/test.sh` and `bash scripts/lint.sh` exit 0. Not verified: a real publication.
+
+### 2026-12-14 (tk-2645e6): release version in the ROM, release text, feed fields
+
+This supersedes "The Updater feed keeps version 24.0" above.
+
+- The `rom` job runs `scripts/release-publish.sh plan-version` and bakes the tag it will be
+  published under: `ASTRALOID_RELEASE_VERSION`, property `ro.astraloid.release`, line `release=`
+  in `build-info.txt`. The release job refuses a planned tag different from the baked one.
+- The release text is the commit subjects since the previous `v<major>.*` release (first one:
+  the last 50, with their count), then `<!-- astraloid-release commit=<sha> -->`, which the
+  plan reads back. An append keeps the text.
+- The feed entry carries `version` (the Astraloid tag) and `description` (that text).
+  `ro.lineage.build.version` is unchanged: only the display differs.
+
+Verified by `tests/release/test.sh` (stub `curl`, throwaway repository) and `tests/ota/test.sh`.
+Not verified: a real publication.
+
+### 2026-12-15 (tk-6199d3): release and Pages run on main only
+
+Owner decision (security): the release and Pages chain was validated on `main` and must not run on `flow`.
+
+- The `release` job `if` starts with `github.ref == 'refs/heads/main'`, the `pages` job has
+  `if: github.ref == 'refs/heads/main'`: on `flow`, any other ref and a `workflow_dispatch` from them both
+  jobs are skipped, not failed. A test-signed build is still never published and
+  `ASTRALOID_RELEASE_PUBLISH=false` still disables publication.
+- A push to `main` (a PR merged into it) already triggered the `rom` job; the `release` `if` already had a push-on-main
+  clause. The build signing is `ASTRALOID_SIGNING: ${{ inputs.signing || 'release' }}`: `inputs.signing` is empty on a
+  push, so it signs with the release keys.
+- The `rom` job no longer runs for a `schedule` event off `main`.
+- Concurrency groups are unchanged (`rom-build`, `release`, `push-<ref>`).
+- Limit: GitHub runs a schedule from the default branch of the repository, so the monthly rebuild publishes only if
+  `main` is the default branch. Not verified on a real run (needs the self-hosted runner).
+
+Proof: `tests/release/test.sh` asserts the `main` gate of both jobs, the `rom` schedule limit, the release default
+signing and the push-on-main publish; red before the workflow change, green after.
