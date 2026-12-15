@@ -299,3 +299,54 @@ check, the recorded app and the removal of a dropped destination. The two new
 tests were written first: before `PackMerge` and `PackApply` existed they
 failed to compile on the host (red), then passed against the implementation
 (green), and one of them caught a lost user block when a pack block covered it.
+
+## The Android Settings look on every tab (tk-ac3a01, 2026-12-15)
+
+Supersedes the tone-based colours and the 64/72 dp Packs controls of the two sections above: the
+owner compared every tab with Settings on the same console and rejected both, so the whole
+assistant UI (the three tabs of the bottom panel and the mapping overlay of the top panel) now
+draws with the Material 3 roles the platform resolves.
+
+- Colours: `ThorJsBridge.getSystemPalette()` returns the resolved framework colours (not the
+  reference tones) as `--sys-<role>-light` / `--sys-<role>-dark`; `ui/src/index.css` binds the
+  shadcn and drawing tokens to them at the document root, so every screen follows the light/dark
+  class the app already toggles. The window is `surface_container`, a list card or a tile
+  `surface_bright`, a menu `surface_container_high`, a separator `outline_variant`, the text
+  `on_surface` / `on_surface_variant`, a filled control `primary` on `on_primary`. No hex and no
+  `hsl()` literal is left in `App.tsx`, `components/mapping-keys.tsx`,
+  `components/config-packs.tsx` or `index.css`; the controller glyphs, the keyboard keys, the
+  rings and the pack diff lines are tokens too (`--glyph-nintendo`, `--kb-key`, `--chart-cpu`,
+  `--pack-add`/`--pack-del`).
+- Sizes: 48 dp for every button and icon button (6 mm), 56 dp for a list row, 24 dp for an icon
+  inside a button, 20 dp for a row action, 32 dp for an app tile; nothing below 48 dp. The
+  keyboard drawing keeps 19 columns inside the 928 dp popup (40 dp wide, 48 dp tall keys) and
+  every drawing is fitted to its box instead of being clipped (`FitBox` in `App.tsx`).
+- Typography: the system face (Roboto through `system-ui`); a group header is 14 sp medium
+  `on_surface_variant`, a screen title 22 sp, a list row title 16 sp, like Settings.
+- Tests: `tests/assistant/test.sh` asserts the role mapping in `index.css`, the absence of a
+  colour literal in the three UI sources and in `index.css`, the 48/56 dp sizes on every tab,
+  the 24 dp tab icons, the 48 dp slider, the fitted drawings and the platform typography; the
+  English-only rule of the Packs tab is unchanged.
+
+Measured on console 156ea02 (ROM 3d022dc, density 320), one screencap per panel: bottom panel
+1240 x 1080, 1 px = 0.0605 mm; top panel 1920 x 1080, 1 px = 0.0688 mm.
+
+| Control | Pixels | mm | dp |
+| --- | --- | --- | --- |
+| Auto pill (Packs) | 187 x 92 | 11.31 x 5.57 | 93.5 x 46 |
+| Refresh button (Packs) | 92 x 92 | 5.57 x 5.57 | 46 x 46 |
+| Mapping editor tab pill and save control | 92 high | 6.3 | 46 |
+| Settings list row (top panel, for scale) | 150 | 9.1 | 75 |
+
+Sampled colours on the bottom panel: window `#19191f`, which is
+`system_surface_container_dark` (`cmd overlay lookup android
+android:color/system_surface_container_dark` -> `#ff19191f`), the same colour Settings shows;
+the selected tab indicator and the filled buttons `#c4c2ea` (the primary role, sampled one to
+four units below the platform value because of the panel colour transform).
+
+Proof: branch `feature/tk-ac3a01-android-style`, commit `dcb9b4d`; `npm run build` (tsc and
+vite) clean, `bash tests/assistant/test.sh`, `bash tests/test.sh`, `bash scripts/lint.sh` and
+`bash scripts/gate-node.sh` rc0; `./astraloid module ThorAssistant` and
+`bash scripts/deploy-module.sh ThorAssistant` on the console, then every tab opened and
+captured. Not proven: a real pack list (the pack source repository does not exist yet, so the
+Packs tab shows its error row only).
