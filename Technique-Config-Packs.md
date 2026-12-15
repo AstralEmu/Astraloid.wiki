@@ -480,3 +480,32 @@ selected tab pill and checkbox from the primary role, and the Mouse view its dra
 from the outline and primary roles; the window of both is `surface_container`. The error line of
 a Packs row samples `#95535d`, which is `system_error_dark` `#fff97386` under the 60 percent
 opacity of a disabled row (0.6 x 249 + 0.4 x 25 = 149, 0.6 x 134 + 0.4 x 31 = 93).
+
+### The light half of the roles, proven on the console (2026-12-16 00:46Z, tk-ac3a01)
+
+The light theme was the one item the pass above left unproven. Closed here without touching the
+ROM setting: the app's own Theme control (Screen & Quick) was set to Light, the panel captured,
+then set back to Dark. Sampled with Pillow on `adb exec-out screencap -p -d
+4630946482288158084` and compared with `adb shell cmd overlay lookup android
+android:color/<role>_light`:
+
+| Sample | Assistant, light | Platform role |
+| --- | --- | --- |
+| Window | `#efecf5` | `system_surface_container_light` `#fff0ecf6` |
+| Card / tile | `#fbf8fe` | `system_surface_bright_light` `#fffcf8fe` |
+| Selected pill | `#e2e0f7` | `system_secondary_container_light` `#ffe3e0f9` |
+| Body text | `#32313a` | `system_on_surface_light` `#ff32313b` |
+| Outline | `#b2b0bb` | `system_outline_variant_light` `#ffb3b0bc` |
+
+Every sample sits one to two units under the platform value, the same panel colour transform
+already recorded for the dark pass. Sizes do not change with the theme: the Focus Lock pill box
+is 96 px = 5.81 mm (48 dp) and the Theme pill box is the same.
+
+The mapping overlay of the top panel follows the same mode at creation: with `cmd uimode night`
+= yes, a fresh `hide` then `show` gives a window of `#1f1f25` (`system_surface_container_high_dark`
+`#ff1f1f26`, the popover role) and its tab pills measure 96 px = 6.60 mm (48 dp; the top panel is
+1920 px over 132 mm, 1 px = 0.0688 mm).
+
+Transient to know about: the Theme control writes UiModeManager (`setNightMode`), so setting
+the app to Light also puts the platform in light mode until it is set back. It was set back to
+Dark (MODE_NIGHT_YES, the value it held before the pass) right after the capture.
