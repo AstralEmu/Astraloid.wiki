@@ -300,6 +300,66 @@ tests were written first: before `PackMerge` and `PackApply` existed they
 failed to compile on the host (red), then passed against the implementation
 (green), and one of them caught a lost user block when a pack block covered it.
 
+## The mirror repository (tk-ed65bb)
+
+The mirror named by `config-packs.sources` is a repository of its own,
+`AstralEmu/Astraloid-config-packs`; the ROM names it and nothing else. Its source layout is one
+directory per package:
+
+- `packs/<package id>/pack.json` plus `files/`. The directory name, `pack` and `app` are
+  the same package id, so the release asset is `<package id>.zip`.
+- `scripts/validate.py <packs-dir> [<id> ...]` applies the rules of `PackManifest` and
+  `PackArchive` to the working tree: the directory name, the exact field set, source and
+  destination paths, duplicates, symlinks, NUL bytes, invalid UTF-8, 4 MiB per file and 32 MiB per
+  pack. `scripts/build.py` validates again, then writes `<package id>.zip` with `pack.json`
+  at the root and no directory entries, beside its `<package id>.zip.sha256`; fixed timestamps
+  keep the digest of an unchanged pack.
+- `.github/workflows/release.yml` (push to `main` or a `v*` tag) runs the tests and the
+  validator, builds every pack and uploads all zips and checksums to a release. The tag is the
+  pushed tag, else `vYYYY.MM.DD-<run number>` (UTC date and workflow run number), which
+  `PackClient.newer` reads as newer than the previous run. `contents: write` is on the release
+  job only; `.github/workflows/validate.yml` (pull requests) is read-only and uses no secret.
+- The shipped example is `packs/dev.imranr.obtainium/`, version `0.0.0-example`: a pack of the
+  preinstalled Obtainium whose only file adds the sample app entry `{"id": "org.example.app"}`
+  used by `tests/apps/test.sh`. It is a placeholder and must be replaced or removed once the real
+  pack of that app exists.
+- `tests/test.sh` runs the Python tests and `tests/run.sh`: the red path (an invalid pack is
+  refused by the validator and by the builder) and the green path (a valid pack builds a
+  reproducible zip whose checksum verifies).
+- The owner creates the repository, its description and its topics with the commands written in
+  `REPO-SETTINGS.txt`; the first push to `main` publishes the example pack.
+
+Unverified: the workflows have not run on GitHub, no repository or release exists yet, and Thor
+Assistant has not downloaded a pack from it (there is no release to test against).
+
+## Touch targets of the Packs tab (tk-22c751, 2026-12-15)
+
+Supersedes the size sentence of "Packs tab layout": the tab was unusable on the
+bottom panel. The owner measured a refresh button of about 0.4 cm on a 7.5 cm
+wide panel and could not press it.
+
+The panel is 1240 x 1080 px at density 320 (scale 2.0), so 1 px is 0.06 mm and
+1 dp is 0.12 mm; the WebView runs at that scale. The shadcn "sm" and "icon-sm"
+sizes are 28 dp, i.e. 3.4 mm, which is what the first version used.
+
+| Control | Before | After | On the panel |
+| --- | --- | --- | --- |
+| Refresh (round) | 28 dp | 64 dp (`size-16`) | 7.4 mm measured |
+| Auto (pill) | 28 dp high | 64 dp high (`h-16`) | about 7.7 mm |
+| Pack row | 36 dp (`h-9`) | 72 dp (`h-18`) | about 8.7 mm |
+| Apply-all / deny-all, close | 28 dp | 64 dp | about 7.7 mm |
+| Title, row label | text-sm (14) | text-2xl / text-lg | - |
+
+No control of the tab uses `icon-sm` any more. `tests/assistant/test.sh`
+asserts the three classes and the absence of the 28 dp and 36 dp ones.
+
+Proof: Soong build of `ThorAssistant`, `scripts/deploy-module.sh` on console
+156ea02 and `screencap` of display 1, measured with PIL (circle bounding box
+122 x 124 px = 7.4 mm against 56 x 56 px = 3.4 mm before). `bash tests/test.sh`,
+`bash scripts/lint.sh` and `bash tests/assistant/test.sh` pass.
+Not verified: a real pack row (no pack release exists), the detail screen with
+real files.
+
 ## The Android Settings look on every tab (tk-ac3a01, 2026-12-15)
 
 Supersedes the tone-based colours and the 64/72 dp Packs controls of the two sections above: the
@@ -350,3 +410,32 @@ vite) clean, `bash tests/assistant/test.sh`, `bash tests/test.sh`, `bash scripts
 `bash scripts/deploy-module.sh ThorAssistant` on the console, then every tab opened and
 captured. Not proven: a real pack list (the pack source repository does not exist yet, so the
 Packs tab shows its error row only).
+
+### Settings measured on the same panel (2026-12-15 23:35Z, tk-ac3a01)
+
+Supersedes the scale comparison above: that table held Settings measured on the top panel against
+the assistant on the bottom panel, which mixes two physical scales (1 px = 0.0688 mm there,
+0.0605 mm here). Settings was opened on the bottom panel itself for this pass
+(`adb shell am start --display 1 -n com.android.settings/.Settings`, console 156ea02, density 320,
+display 4630946482288158084), so the two pictures share one scale: 1 px = 0.0605 mm, 1 dp = 0.121 mm,
+48 dp = 96 px = 5.81 mm.
+
+| Fact | Settings, display 1 | Thor Assistant, display 1 |
+| --- | --- | --- |
+| Window colour | `#19191f` (`system_surface_container_dark`) | `#19191f`, same pixel value |
+| List card / tile colour | `#2c2b34` (`system_surface_bright_dark`) | `#2c2b34` |
+| Card corner radius | 40 px = 20 dp | 20 dp (`--radius: 1.25rem`) |
+| Two-line list row | 150 px = 9.07 mm (75 dp) | not used: one-line rows |
+| One-line row (Packs) | n/a | 112 px = 6.78 mm (56 dp) |
+| Filled button (Auto pill) | - | 92 px = 5.57 mm (46 dp at the sampled column, 48 dp box) |
+| Tab bar | - | 96 px = 5.81 mm (48 dp) |
+| Mapping editor pill (top panel) | - | 96 px = 6.60 mm (48 dp) |
+
+The 6 mm the owner measured on Settings is its 40 dp filled button inside the 48 dp touch target;
+the panel's own 48 dp is 5.81 mm, which is what the assistant now draws.
+
+Proof: branch `feature/tk-ac3a01-android-style`, commit `dcb9b4d`; `./astraloid module ThorAssistant`
+and `bash scripts/deploy-module.sh ThorAssistant` from the ticket worktree, then Hardware & Games,
+Screen & Quick, Packs, the mapping editor (Touch, Keybind) captured; `python3 -I` with Pillow on the
+PNGs for every number above. Not proven: the light theme on the panel (the ROM setting was left
+untouched, `cmd uimode night` not queried), and a real pack list (no pack release exists).
