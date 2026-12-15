@@ -172,6 +172,42 @@ large file merged line by line, and a file past the alignment bound reported
 `tests/apps/test.sh` checks that `config-packs.sources` is installed by the
 product fragment and parses.
 
+## Packs tab layout (tk-e94ce2, owner 2026-12-15)
+
+Supersedes the "i18n" section above and the list screen described in the sections before it:
+the tab is English only (no French dictionary, no `getLanguage()`), and the list is one compact
+row per app.
+
+- Header row: title "Configurations Pack" on the left, the "Auto" pill (download icon) and the
+  round refresh button on the right. Sizes are the ones of the other tabs: `text-sm`/`text-xs`,
+  `Button size="sm"` (h-7) and `icon-sm`, rows `h-9`, `p-2` padding. No intro text, no
+  description paragraph.
+- Row: app icon (`PackageManager.getApplicationIcon`, 64 px PNG as base64 in `getConfigPacks()`;
+  a letter tile when it cannot be read), app name (`loadLabel`) and one action icon.
+  Downloaded (linked) packs sit on top with the unlink icon and an accent row colour; the others
+  show the download icon. State is shown by colour and icon; an error is a short text on the row
+  only when it happens; a linked pack waiting for review carries a "Review" badge.
+- Taps: a pack not downloaded is downloaded alone (`downloadConfigPack(id)`), merged with the
+  three-way merge and linked. A linked row unlinks it from auto update
+  (`unlinkConfigPack(id)`; the files stay as applied). A linked row with a pending merge opens the
+  conflict screen, which is unchanged.
+- "Auto" (`setConfigPackAuto`) is the auto update of the packs the user already downloaded. A
+  release is read for every detected app, but only a linked pack is fetched: no new pack is ever
+  downloaded by Auto, by refresh or by an app install. Refresh re-reads the releases.
+- Colours: `getSystemPalette()` hands the Material You tones (`system_accent1`,
+  `system_neutral1`, `system_neutral2`) to the tab, which turns them into CSS variables
+  scoped on the tab; the theme tokens of `index.css` are the fallback. Sizes and placement do not
+  depend on them. A native Android-views rewrite of the whole UI is a separate ticket (tk-d199c4).
+- `tests/assistant/test.sh` fails on a non-ASCII character or a French word in a string of the
+  packs UI, and on a French dictionary or a language switch.
+
+Verified: `bash tests/assistant/test.sh` red against the old tree and green on this one;
+the guard fails on a French word and on an accented character put in the view. Soong build of
+`ThorAssistant` and `deploy-module.sh` on console 156ea02: build succeeded, the app restarted, no
+crash in logcat. Layout rendered by headless Chromium at 1240x1080 with a fixture bridge and a
+fixture palette. Not verified on the console: the tab itself (no pack release exists, and the
+panel was not opened because the owner is testing), the real icons and the real system colours.
+
 ## Unverified
 
 - No Soong build of the changed Thor Assistant was run here. The Java sources
