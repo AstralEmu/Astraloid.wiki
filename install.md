@@ -62,7 +62,11 @@ The images `boot.img`, `dtbo.img`, `vbmeta.img`, `vendor_boot.img` and
 `out/target/product/odin2thor` of the tree (`.github/workflows/build.yml:86`
 names that directory). **Unverified**: the CI workflow uploads only the zip
 (`.github/workflows/build.yml:99`), and that these five images are produced by
-this build was not checked.
+this build was not checked. **Superseded 2026-12-13:** the CI `rom` artifact
+now carries the five images next to the zip, the release publishes each one as
+`<date>-<name>.img` beside the ROM zip (a release holds everything this guide
+needs), and release builds are signed with the owner's keys when
+`ASTRALOID_SIGNING=release` (`docs/release.md`).
 
 Builds are signed with the public AOSP test keys, for development only
 (`README.md:24`).
@@ -142,6 +146,67 @@ The recovery may report that signature verification failed. For official builds
 the wiki says this means a corrupted or non-official image. **Unverified**:
 whether the recovery of an Astraloid build accepts a zip signed with the test
 keys (`README.md:24`).
+
+## Google apps (optional)
+
+Astraloid ships no Google app: they are proprietary and a ROM may not
+redistribute them without a licence from Google. You can add them yourself,
+right after the ROM and **before the first boot**. In that case, step 5 of the
+sideload above is answered *Yes*.
+
+1. Download the NikGapps package that matches the architecture of the device
+   (arm64 here) and the Android version of the ROM (Android 17 here) from the
+   official site, <https://nikgapps.com/downloads>. The Android version of the
+   package must match the one of the ROM: a package built for another version
+   will not install or will not run. **Core** is the example used here. It is
+   described there as the "Minimum Google Apps Required To Run Play Store" (Play Store, Google Play services,
+   Google Services Framework). Do not take *go* or *corego*: those belong to
+   the set for Android Go, meant for low-memory phones.
+2. After the ROM sideload, when the recovery asks to reboot to recovery to
+   install add-ons, select *Yes*.
+3. Select *Apply update*, then *Apply from ADB*.
+4. On the computer:
+
+       adb -d sideload /path/to/NikGapps-core.zip
+
+   Do not reboot to the system between the ROM and this package: both go in
+   the same recovery session.
+5. The package is not signed with the ROM key: when the recovery reports that
+   signature verification failed, select *Yes* to install it anyway.
+6. Reboot to the system. If you added the SetupWizard add-on (next
+   subsection), the first-boot wizard then offers to restore from a Google
+   backup.
+
+Not tested on this device.
+
+If the console has already booted without Google apps, format the data again
+before you add them. **Unverified** on Astraloid: this whole section was not run
+on a Thor. Google may also report the device as not certified until you register
+it at <https://www.google.com/android/uncertified> (**unverified**).
+
+### Restoring a Google backup at first boot (optional)
+
+**core** alone has neither Google's setup wizard nor its restore tool. To
+restore an Android backup from your Google account during the first boot, add
+the NikGapps **SetupWizard** add-on, and nothing else: no need for *omni* and
+its messaging and other phone apps.
+
+1. Download the **SetupWizard** add-on for Android 17, arm64, from
+   <https://nikgapps.com/downloads> (*Addons*).
+2. Sideload **core** as above, then, without rebooting to the system, select
+   *Apply from ADB* again and send the add-on:
+
+       adb -d sideload /path/to/NikGapps-Addon-SetupWizard.zip
+
+What you lose with the add-on, because its installer removes the LineageOS
+wizard and Seedvault:
+
+- the Astraloid first-boot screens (name, logo, colours);
+- Obtainium no longer opens by itself at the end of the setup;
+- Seedvault, the LineageOS backup tool.
+
+**Unverified**: the add-on file name, its availability for Android 17, and the
+Google restore on a Thor.
 
 ## First boot
 
@@ -243,3 +308,10 @@ entries from its `rawprogram` files first (`qdl` refuses to write the
 - Get help for the LineageOS side of this guide: the LineageOS subreddit,
   Discord, or #LineageOS on Libera.Chat (links in the wiki install page).
   Astraloid is not supported by LineageOS.
+
+## Update 2026-12-14 (tk-1b942b): download from the releases
+
+This replaces "Get the ROM" above for published builds: each GitHub release `v<major>.<minor>` holds
+`boot.img`, `dtbo.img`, `vbmeta.img`, `vendor_boot.img`, `recovery.img` (from its first build) and
+the ROM zip `astraloid-<version>-<date>-UNOFFICIAL-odin2thor.zip`; take the newest zip. Check a
+download against the SHA-256 digest GitHub shows for the asset (`sha256sum <file>`). See [[release]].
