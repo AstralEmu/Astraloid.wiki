@@ -105,3 +105,22 @@ private curl config), each asset upload fails loud, and `tests/release/test.sh` 
 upload host and refuses the API host for uploads. Branch `fix/tk-e1dd9a-upload-host`
 (`e5edb21`), merged by the auto-merge job (flow `3a8b9f2`). Not yet proven: a publication that
 finishes (needs the next ROM run).
+
+### 2026-12-15 (tk-6199d3): release and Pages run on main only
+
+Owner decision (security): the release and Pages chain was validated on `main` and must not run on `flow`.
+
+- The `release` job `if` starts with `github.ref == 'refs/heads/main'`, the `pages` job has
+  `if: github.ref == 'refs/heads/main'`: on `flow`, any other ref and a `workflow_dispatch` from them both
+  jobs are skipped, not failed. A test-signed build is still never published and
+  `ASTRALOID_RELEASE_PUBLISH=false` still disables publication.
+- A push to `main` (a PR merged into it) already triggered the `rom` job; the `release` `if` already had a push-on-main
+  clause. The build signing is `ASTRALOID_SIGNING: ${{ inputs.signing || 'release' }}`: `inputs.signing` is empty on a
+  push, so it signs with the release keys.
+- The `rom` job no longer runs for a `schedule` event off `main`.
+- Concurrency groups are unchanged (`rom-build`, `release`, `push-<ref>`).
+- Limit: GitHub runs a schedule from the default branch of the repository, so the monthly rebuild publishes only if
+  `main` is the default branch. Not verified on a real run (needs the self-hosted runner).
+
+Proof: `tests/release/test.sh` asserts the `main` gate of both jobs, the `rom` schedule limit, the release default
+signing and the push-on-main publish; red before the workflow change, green after.
