@@ -473,3 +473,10 @@ Known and left to the owner: in the mapping editor the pad glyph row is `overflo
 `marginRight: 64` (`App.tsx:1286-1289`); at 48 dp the seventeen glyphs are wider than the row,
 so the last one (D right) sits past the cut and needs a swipe. It is a scrolling row by design,
 not a size or colour defect.
+
+The mapping overlay of the top panel was reopened in the same pass and follows the same roles:
+the Keybind view draws its key caps from `--kb-key` / `--kb-key-border` / `--kb-key-text`, its
+selected tab pill and checkbox from the primary role, and the Mouse view its drawing and slider
+from the outline and primary roles; the window of both is `surface_container`. The error line of
+a Packs row samples `#95535d`, which is `system_error_dark` `#fff97386` under the 60 percent
+opacity of a disabled row (0.6 x 249 + 0.4 x 25 = 149, 0.6 x 134 + 0.4 x 31 = 93).
