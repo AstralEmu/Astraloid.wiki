@@ -122,6 +122,12 @@ Supersedes the "both mounts with sdcard_posix" row above, for ntfs3.
 | 2026-12-14 | The French dictionary uses \uXXXX escapes for accents. | The repository guard refuses accented characters in tracked files; the bundle stays ASCII. |
 
 
+## 2026-12-15, config packs detected per app by package id (tk-99f2e6)
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-15 | No pack is listed in the ROM: `config-packs.sources` holds only the mirror repositories. A pack is a release asset named `<package id>.zip`, offered when that package is installed and ignored otherwise. `pack.json` `pack` and `app` must both equal the package id. SHA-256 required, three-way merge, atomic writes and shared-storage-only v1 are unchanged (supersedes the per-pack sources line of tk-98547f). | Owner 2026-12-15: "tu hardcode pas les pack! les pack doive etre auto detecte par app. le plus simple est de nomer les zip par l'id des app android". |
+
 ## 2026-12-14, config packs: three-way merge, no per-line choice (tk-98547f)
 
 | Date | Decision | Why |

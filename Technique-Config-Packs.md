@@ -1,4 +1,4 @@
-# Config packs (tk-98547f)
+# Config packs (tk-98547f, tk-99f2e6)
 
 A config pack is a zip published as an asset of a GitHub release in a mirror
 repository. The ROM resolves the latest release at runtime, requires the
@@ -11,6 +11,28 @@ Owner contract (2026-12-14): last-release detection, SHA-256 required, verified
 download, a manifest inside the zip (app package, files, destination paths,
 pack version), shared storage only in v1, atomic writes, a per-file applied
 digest, optional auto-apply after an install and when a newer pack appears.
+
+## Detection by package id (tk-99f2e6, supersedes the per-pack sources line below)
+
+Owner 2026-12-15: no pack is listed in the ROM; the zip is named by the Android
+package id. A pack is a release asset named `<package id>.zip`, detected for
+every installed app, and `config-packs.sources` holds only the mirror
+repositories, one `<owner/repo>` per line (no pack id, asset name, URL or
+version). Thor Assistant reads `https://api.github.com/repos/<owner/repo>/releases`
+(newest first, drafts and prereleases skipped), lists the assets and keeps every
+asset whose name is a package id plus `.zip` (`PackClient.packageOf`); any other
+asset is ignored. Only a package that is installed (`PackageManager`,
+`QUERY_ALL_PACKAGES`) is offered; an uninstalled app is ignored. For each
+package the newest release holding its asset provides it, so a release that
+updates one pack does not hide the others. A new install (`LauncherApps`
+callback) or a newer release re-checks. If two mirrors hold the same package,
+the first one listed wins. `pack.json` `pack` and `app` must both equal the
+package id the zip is named after (`com.aurora.store.zip` holds
+`"pack": "com.aurora.store"`); any other value is refused. The SHA-256 rule,
+the verified download, the three-way merge, the atomic writes and the v1
+shared-storage limit are unchanged. Where the sections below still show the
+`<id> <owner/repo> <asset-pattern>` line, `releases/latest` or a pack id such as
+`aurora-shizuku`, this section wins.
 
 ## Sources
 
