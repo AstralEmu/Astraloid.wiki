@@ -140,6 +140,19 @@ selected from `getLanguage()` (the device locale). French accented characters
 use `\uXXXX` escapes: the repository guard refuses accented characters in
 tracked files.
 
+## The loader never ends the app (tk-99f2e6)
+
+Console proof (ROM 3d022dc): an SELinux denial of `udp_socket create` made
+`HttpsTransport.get` throw a `SecurityException` on the loader thread, and the
+uncaught exception killed Thor Assistant at start. Now `PackClient` turns any
+unchecked transport failure into a refused pack (`Invalid`), `ConfigPacks.loadAll`
+and `load` catch `RuntimeException` per mirror and per pack (state `error`, the
+message shown and logged), the executor task `runLoad` catches everything and always
+clears the loading flag, and `apply` and `deny` do the same. `PackClientTest`
+drives a transport that throws `SecurityException`. The denial itself is fixed in
+the sepolicy by another ticket; this only guarantees that a failing network cannot
+end the app.
+
 ## Checks
 
 `tests/assistant/test.sh` compiles the classes on the host and runs
