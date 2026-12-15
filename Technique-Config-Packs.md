@@ -439,3 +439,37 @@ and `bash scripts/deploy-module.sh ThorAssistant` from the ticket worktree, then
 Screen & Quick, Packs, the mapping editor (Touch, Keybind) captured; `python3 -I` with Pillow on the
 PNGs for every number above. Not proven: the light theme on the panel (the ROM setting was left
 untouched, `cmd uimode night` not queried), and a real pack list (no pack release exists).
+
+### Touch targets measured on the live bundle (2026-12-16 00:00Z, tk-ac3a01)
+
+Corrects the table above on one point: 92 px is the visible fill of a bordered button, not the
+box that the touch target uses. `ui/src/components/ui/button.tsx` builds every button with
+`border border-transparent bg-clip-padding` on an `h-12` box, so the primary fill of the Packs
+Auto pill and of the round refresh button measures 92 px while the control measures 96 px.
+Measured on console 156ea02, display 1, one capture (`adb exec-out screencap -p -d
+4630946482288158084`, `python3 -I` with Pillow; 1 px = 0.0605 mm):
+
+| Control | Pixels | mm | dp |
+| --- | --- | --- | --- |
+| Outline button "No app detected" | 816..911 = 96 | 5.81 | 48 |
+| Outline pill "120Hz" | 984..1079 = 96 | 5.81 | 48 |
+| Filled toggle "Normal" (no border) | 984..1079 = 96 | 5.81 | 48 |
+| Auto pill, fill / box | 92 / 96 | 5.57 / 5.81 | 46 / 48 |
+| Refresh button, fill / box | 92 / 96 | 5.57 / 5.81 | 46 / 48 |
+
+No control falls below 48 dp once the transparent border is counted; the 46 dp values are the
+fill only. The colours were re-checked against the same capture and the platform roles
+(`cmd overlay lookup android android:color/<role>_dark`): window `#19191f` =
+`system_surface_container_dark`, error row `#24242a` = `system_surface_bright_dark`
+`#ff2c2b34` under the 60 percent opacity of a disabled row, primary fill `#c4c2ea` against
+`#ffc5c2ee`, divider `#48474f` = `system_outline_variant_dark`.
+
+The deployed APK was proven to hold the committed source rather than an earlier build: the
+`assets/assistant.html` pulled from `/system_ext/priv-app/ThorAssistant/ThorAssistant.apk`
+hashes to `4d3e0f44b868ae4f4fc203e0045d2675`, the same file a fresh `npm run build` of commit
+`dcb9b4d` produces, although the Soong APK file predates that commit by 15 minutes.
+
+Known and left to the owner: in the mapping editor the pad glyph row is `overflow-x-auto` with
+`marginRight: 64` (`App.tsx:1286-1289`); at 48 dp the seventeen glyphs are wider than the row,
+so the last one (D right) sits past the cut and needs a swipe. It is a scrolling row by design,
+not a size or colour defect.
