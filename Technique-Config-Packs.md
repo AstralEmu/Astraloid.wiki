@@ -531,3 +531,30 @@ Open: one direction per owner decision. `tests/assistant/test.sh` currently asse
 form (`const UNIT = 48`, `overflow-x-auto` on the keyboard container, no `FitBox` around it), and
 the guard refuses any other agent a rewrite of that block, so the fitted form cannot be encoded
 until the owner or the session that wrote it changes the assertion.
+
+### Delivered form (2026-12-16 01:03Z, commit a881e9b)
+
+The scroller form is kept, and the vertical half of the problem it carried is fixed instead of
+accepted: the popup no longer runs past the panel edges.
+
+- The popup is anchored `top-14 bottom-4` (56 css px below the status bar), its content gaps are
+  6 css px, and its own scroll area is `max-h-full`. Before that it grew from the bottom up to
+  98 vh and the clock and battery drew over the save button.
+- The bound-keys list is rendered only when a binding exists. It was a fixed 48 dp row plus an
+  8 dp spacer, empty on a fresh layout, that pushed the palette row off the panel.
+- The keyboard keeps 48 x 48 dp keys with a 2 css px row gap (`KBD_HEIGHT` 298 px): every row,
+  the anti-cheat checkbox row and the palette are on screen at once.
+
+Measured on console 156ea02, display 0 (`adb exec-out screencap -p -d 4630946441858561667`,
+1920 px over 132 mm, 1 px = 0.0688 mm), Pillow on the border lines: the six key rows are 93 px
+tall on a 96 px pitch = 48 dp = 6.60 mm, the first row starts at y 243 below the tab bar and the
+last ends at y 836, the checkbox row at y 890 and the palette buttons 96 px at y 960..1056.
+PrtScr, ScrLk, PgUp/PgDn and the numpad still need the sideways scroll: the drawing is 966 dp
+wide and the popup 926 dp.
+
+The rest of the app is unchanged by this pass: display 1 keeps the 48 dp tab bar (96 px =
+5.81 mm) and the 56 dp Packs row (112 px = 6.78 mm) over the `#19191f` window role.
+
+`tests/assistant/test.sh` asserts `const UNIT = 48`, `const ROW_H = 48`, `overflow-x-auto` on the
+keyboard container, no `FitBox` around `KeyboardView`, and the wider checkbox hit area
+(`after:-inset-4`). Red before the change: "mapping-keys.tsx (48 dp wide keys)".
