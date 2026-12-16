@@ -509,3 +509,25 @@ The mapping overlay of the top panel follows the same mode at creation: with `cm
 Transient to know about: the Theme control writes UiModeManager (`setNightMode`), so setting
 the app to Light also puts the platform in light mode until it is set back. It was set back to
 Dark (MODE_NIGHT_YES, the value it held before the pass) right after the capture.
+
+## Keyboard drawing against the mapping popup (2026-12-16, tk-ac3a01)
+
+The mapping popup of the top panel offers 926 x 240 dp (window box x 34..1885 px of 1920, the
+panel is 1920 px over 132 mm at density 320, 1 px = 0.0688 mm). The 104-key drawing is 966 x 312 dp
+at a 48 dp column and a 48 dp row, so a drawing at its natural size runs past both edges: the
+package/tab row loses its first line at the top and the palette row is cut at the bottom, and
+PrtSc, ScrLk and the numpad need a sideways scroll. Measured on console 156ea02 with Pillow on
+`adb exec-out screencap -p -d 4630946441858561667`.
+
+Two directions were tried on the same tree and both are recorded here because they trade one
+requirement for another:
+
+| Direction | Result measured | Cost |
+| --- | --- | --- |
+| Fitted to the popup (FitBox), 40 dp columns, 48 dp rows | whole keyboard, checkbox and palette visible, key box 96 px = 48 dp = 6.60 mm, every label whole | the fitted scale makes a key narrower than 40 dp on screen |
+| Natural size in a scroller, 48 dp columns | key box 96 px = 6.60 mm, no scaling at all | the popup scrolls on both axes and the palette row leaves the screen |
+
+Open: one direction per owner decision. `tests/assistant/test.sh` currently asserts the scroller
+form (`const UNIT = 48`, `overflow-x-auto` on the keyboard container, no `FitBox` around it), and
+the guard refuses any other agent a rewrite of that block, so the fitted form cannot be encoded
+until the owner or the session that wrote it changes the assertion.
