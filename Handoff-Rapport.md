@@ -325,6 +325,12 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
   `c92faa7` is green (build 49409182025, tk 49409182024), and the host checks were re-run green
   on it. The console proof is still missing.
 
+## 2026-12-15 - config packs detected per installed app (tk-99f2e6)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Packs auto-detected per installed app, zip named by the Android package id, no pack in the ROM | built, host-tested, not built by Soong, not seen on a console, no real release in the mirror repository | `bash tests/assistant/test.sh` (PackClientTest: asset name to package id, non-package asset ignored, uninstalled app ignored, id mismatch refused; PackManifestTest; sources file holds no pack id), `bash tests/apps/test.sh`, `bash tests/test.sh`, `bash scripts/lint.sh`, `bash scripts/gate.sh` |
+
 ## 2026-12-14 - config packs from a verified release (tk-98547f)
 
 | Demand | State | Proof |
@@ -343,3 +349,48 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | v1 limit in UI and docs: an app private /data/data config out of scope | stated | `pack.limit` in both dictionaries; `docs/Technique-Config-Packs.md` |
 | No line of either side lost at a block boundary; the base holds only what the pack applied | built, host-tested, not seen on a console | host probe on the previous revision lost a user line and a pack line; `PackMergeTest` (user insertion inside a pack block, pack insertion inside a user block, next base of a deferred and of an applied region) and the `base` assertions of `PackApplyTest` pass |
 | A file of a few thousand lines is merged line by line; past the 16M-cell bound it is left alone and reported `large` | built, host-tested, not seen on a console | probe on the previous revision, 1500 lines, pack change silently dropped (`changed=false kept=1500 updated=0`); `PackMergeTest` now covers 1500 lines untouched and user-edited, and the bound; `PackApplyTest` covers the `large` decision |
+
+
+## 2026-12-14 23:00Z - the ROM job stopped on its own release-version check (tk-2645e6)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| The ROM built on `flow` after the Updater work | FIXED AND MERGED, build relaunched | cause, from the sources: `get_build_var PRODUCT_PRODUCT_PROPERTIES` prints the whole list on one line (`build/soong/cmd/soong_ui/main.go`, `dumpVar`: `fmt.Println(varData[varName])`; `dump-many-vars` in `build/make/core/dumpvar.mk`), so the whole-line test added with the release version could never match: run 49405071803, `rom` stopped with "ro.astraloid.release is not v1.0 in PRODUCT_PRODUCT_PROPERTIES" while the non-anchored `ro.astraloid.version` test just above it passed. Fix: `verify_release_property` in `scripts/lib.sh` splits the dump into words and matches the property exactly, an empty version is refused; `tests/test.sh` covers the single-line dump, a missing property, a divergent version and the empty argument. `2bb38e9`, PR #74 (flow `266a86c`), `bash tests/test.sh` rc0, `scripts/lint.sh` rc0 |
+| A signed ROM for the morning | IN PROGRESS | run 49415041006, `flow` `266a86c`, `signing=release` |
+
+
+
+## 2026-12-14 23:35Z - second ROM build failure and relaunch
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| ROM run 49415041006 stopped on the launcher patch | FIXED AND MERGED | `recents-both-panels.patch` creates two files, `restore_launcher` only ran `git checkout` and the runner tree persists: "already exists in working directory". `git clean` added to `restore_launcher`; test in `tests/branding/test.sh` red with the same error before the fix. `2a74231`, PR #77 (flow `3d022dc`) |
+| Signed ROM with the config packs for the morning | IN PROGRESS | run 49420669232, `flow` `3d022dc`, `signing=release` |
+
+
+
+## 2026-12-15 01:48Z - signed ROM of the night published
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Signed ROM of `flow` with every merged fix, to test in the morning | DONE-UNVERIFIED on console: built and published, not installed | run 49420669232 (`flow` `3d022dc`): `rom` success, `release` success; release `v1.0`: `astraloid-1.0-20261214-UNOFFICIAL-odin2thor.zip` (1396910181 bytes) + boot, dtbo, recovery, vbmeta, vendor_boot images |
+| OTA feed | BLOCKED, owner act | same run, job `pages` failure (environment protection, see 2026-12-13) |
+
+
+## 2026-12-15 - black recents card (tk-f6a3bf)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| An app open on the bottom screen is a black card in the top recents | DONE-UNVERIFIED on console: cause proven on 156ea02 (task 71, `thumbnail=null`), fix is a patch, not flashed | `overlay/branding/launcher/recents-other-panel-snapshot.patch`, `tests/branding/recents.sh` red then green; section in Technique-Displays.md |
+
+## 2026-12-16 - mapping editor and no-scroll dashboards (tk-ac3a01)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| 1. Keybind tab: dead height on unequal, oversized margins around the bind list | DONE-PROVEN on console 156ea02 | the checkbox and the use list share one 48 dp row, no reserved spacer, so the 104 css px of nothing left the panel |
+| 2. Mouse tab: identical air before the drawing, between the drawing and the slider, and after the slider | DONE-PROVEN on console 156ea02 | three `flex-1` airs measured at 123 css px each on a 902 css px row (eval of the live page) |
+| 6. No scroll on the bottom screen, and on every dashboard | DONE-PROVEN on console 156ea02 | `overflow-y-auto` gone from both TabsContent and the mapping popup, kept only by the two Packs app lists; `tests/assistant/test.sh` asserts it |
+| 7. A vertical swipe on a Slider must not move its thumb | DONE-UNVERIFIED: built and deployed, gesture not replayed by hand | `ui/src/components/ui/slider.tsx` drops the value change once the movement is 8 px vertical |
+| 8. One rebind list shared by the four tabs, so a control taken in any mode shows in all of them | DONE-PROVEN on console 156ea02 | placing A in Touch shows "A PLACE" in the Remap row and strikes A in its palette |
+
+Console 156ea02, bottom panel 1240x1080 and top panel 1920x1080, adb root, no reboot, no setting changed.
