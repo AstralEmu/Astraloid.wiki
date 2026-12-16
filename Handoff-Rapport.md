@@ -394,3 +394,15 @@ commits are ancestors of `flow`, and ROM run 49072041497 is green on them).
 | 8. One rebind list shared by the four tabs, so a control taken in any mode shows in all of them | DONE-PROVEN on console 156ea02 | placing A in Touch shows "A PLACE" in the Remap row and strikes A in its palette |
 
 Console 156ea02, bottom panel 1240x1080 and top panel 1920x1080, adb root, no reboot, no setting changed.
+
+## 2026-12-16 17:20 local - mapping editor, second pass (tk-ac3a01)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Use list right-aligned so it no longer touches the checkbox label, and the label much shorter ("Diagonal normalization (disable for anti-cheat)" was too long) | DONE-PROVEN on console 156ea02 | the row reads "Diagonal norm" on the left and the uses hug the right edge; the full wording stays as the label's title |
+| Pressing a physical pad button must press it in the overlay again | DONE-PROVEN on console 156ea02 | the palette control lights while the button is held: getComputedStyle(B).boxShadow -> "rgb(231, 228, 240) 0px 0px 0px 3px" held, "none" after release |
+| A control could be assigned twice, once in Touch and once in a rebind | DONE-PROVEN on console 156ea02 | taking a control in one mode releases its use in the others: placing B in Touch removed "B -> F4 BIND", remapping A -> B removed "A PLACE" |
+
+Console 156ea02, display 0, adb root, taps and sendevent on the built-in pad, no reboot.
+Checks: bash tests/assistant/test.sh rc0, bash tests/test.sh rc0, bash scripts/lint.sh rc0,
+./astraloid module ThorAssistant rc0, bash scripts/deploy-module.sh ThorAssistant rc0.
