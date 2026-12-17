@@ -602,3 +602,8 @@ proven in this pass: the light theme (the console is dark) and a populated pack 
 release exists, tk-977526). Pre-existing and left for the owner: the pad glyph row is
 `overflow-x-auto`, so its last chip sits past the right cut.
 
+Correction to the "Delivered form (2026-12-16 01:03Z, commit a881e9b)" section above: the keyboard
+keys of the delivered tip are 40 dp wide by 48 dp tall (`const UNIT = 40`, `const ROW_H = 48`,
+asserted by `tests/assistant/test.sh`), not 48 dp wide. The 48 dp wide form was reverted: 19
+columns at 48 dp need 1056 dp and the popup offers 928 dp, and the owner's order is no scroll.
+
