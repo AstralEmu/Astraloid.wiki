@@ -567,3 +567,38 @@ keyboard container, no `FitBox` around `KeyboardView`, and the wider checkbox hi
   multi-line tag still satisfies it; the no-scroll assertions are unchanged.
 - Console 156ea02 after redeploy: window #19191f (system_surface_container_dark), Trigger Mode and
   FPS pills 96 px = 5.81 mm (48 dp) on the bottom panel. Commit 839407d on feature/tk-ac3a01-android-style.
+
+### Every tab measured on the delivered tip (2026-12-17, tk-ac3a01)
+
+No source change in this pass: the tip is the delivery. `bash tests/assistant/test.sh`,
+`bash tests/test.sh`, `bash scripts/lint.sh` and `bash scripts/gate-node.sh` are green on
+`839407dec93b5d36c0077a858f959c9887d0162bdbd16945c9f94ed5b4576f57`, pushed once. The colour-literal
+guard was proven live: a `.probe { color: #123456; }` line in `index.css` fails with
+`error: index.css writes a colour instead of a system role`, then the file is restored.
+
+The deployed bundle is the commit: the md5 of `assets/assistant.html` read from the APK the deploy
+pushed is `d23dbc66fffb1475ab7b8e69868f8484`, identical to a fresh `npm run build` of the worktree.
+Every tab was opened on console 156ea02 (adb root only, no reboot, no setting changed, no sideload)
+and captured with Pillow on `adb exec-out screencap -p -d <id>`:
+
+| Panel and control | Pixels | mm | dp |
+| --- | --- | --- | --- |
+| bottom 4630946482288158084 (1 px = 0.0605 mm), tab indicator | 6 | 0.36 | 3 |
+| bottom, Trigger Mode and FPS pills | 96 | 5.81 | 48 |
+| bottom, "No app detected" outline button | 96 | 5.81 | 48 |
+| bottom, Packs Auto pill and refresh box | 96 | 5.81 | 48 |
+| top 4630946441858561667 (1 px = 0.0688 mm), Touch/Remap/Keybind/Mouse pills | 96 | 6.60 | 48 |
+| top, pad chips | 96 | 6.60 | 48 |
+| top, keyboard key row | 96 | 6.60 | 48 |
+
+Colours sampled against `cmd overlay lookup android android:color/<role>_dark`: window `#19191f`
+= `system_surface_container_dark`, card `#2c2b33` = `system_surface_bright_dark`, separator
+`#48474f` = `system_outline_variant_dark`, text `#e6e4ef` = `system_on_surface_dark`, selected tab
+`#c4c2ea` = `system_primary_dark`, popup `#1f1f25` = `system_surface_container_high_dark`.
+
+Tabs opened for real: Hardware & Games, Screen & Quick, Packs, mapping editor Touch, Remap,
+Keybind, Mouse. The bottom screen fits without scrolling; the keyboard fits the popup. Not
+proven in this pass: the light theme (the console is dark) and a populated pack list (no pack
+release exists, tk-977526). Pre-existing and left for the owner: the pad glyph row is
+`overflow-x-auto`, so its last chip sits past the right cut.
+
