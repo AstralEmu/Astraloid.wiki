@@ -80,6 +80,9 @@ preinstalling the apps.
   original app. It is kept as-is and flagged here: the service is already
   persistent and applies a fixed EQ, so the attack surface is limited to
   starting an already-running service.
+- Correction (tk-22b3e3): the service is now `android:exported="false"`.
+  Nothing outside the app binds it; the boot receiver starts it in-process, so
+  BOOT_COMPLETED still works. The bullet above describes the original app.
 - `BootReceiver` is exported for the protected `BOOT_COMPLETED` and
   `LOCKED_BOOT_COMPLETED` broadcasts. Third-party apps cannot send protected
   broadcasts.
