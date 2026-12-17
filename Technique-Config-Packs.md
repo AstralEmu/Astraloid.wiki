@@ -607,3 +607,50 @@ keys of the delivered tip are 40 dp wide by 48 dp tall (`const UNIT = 40`, `cons
 asserted by `tests/assistant/test.sh`), not 48 dp wide. The 48 dp wide form was reverted: 19
 columns at 48 dp need 1056 dp and the popup offers 928 dp, and the owner's order is no scroll.
 
+
+### The last 44 dp control: Display Mode tiles (2026-12-17, tk-ac3a01)
+
+Closes, on one control, the "every control is 48 dp" claim of the sections above. The three
+Display Mode tiles of Screen & Quick were Cards sized by their own padding: 88 px = 5.32 mm =
+44 dp on the console, the only control below the minimum on the delivered tip 839407d. They now
+carry `h-12` (96 px = 5.81 mm = 48 dp); the tonal fill of the chosen tile and the placement are
+unchanged, and the whole tab still fits the panel without scrolling (its last row, Theme, ends at
+y 1047 of 1080).
+
+Delivered as commit 1630071 on feature/tk-ac3a01-android-style, pushed once. Measured after
+`./astraloid module ThorAssistant` and `scripts/deploy-module.sh ThorAssistant` (console
+156ea02, adb root only, no reboot, no setting changed, no sideload; the bundle md5 read from the
+deployed APK is `a4cd777791931be899eb4e02118ca861`, identical to a fresh `npm run build`),
+Pillow on `adb exec-out screencap -p -d 4630946482288158084` (1 px = 0.0605 mm):
+
+| Control | Pixels | mm | dp |
+| --- | --- | --- | --- |
+| Display Mode tile (was 88) | 96 | 5.81 | 48 |
+| "No app detected" outline button | 96 | 5.81 | 48 |
+| Trigger Mode / FPS pills | 96 | 5.81 | 48 |
+| Packs Auto pill / refresh fill (2 px transparent border) | 92 / 90 | 5.57 / 5.45 | 48 box |
+
+On the top panel (1920 px over 132 mm, 1 px = 0.0688 mm): Touch/Remap/Keybind/Mouse pill 96 px =
+6.60 mm; pad chip fill 92 px in a 96 px box; keyboard key pitch 96 px = 48 dp rows.
+
+Settings on the same panel in the same pass: window `#19191f` (the assistant window samples the
+same pixel), cards `#2c2b33`, two-line rows 150 px = 9.07 mm. Roles from `cmd overlay lookup
+android android:color/<role>_dark`: `system_surface_container_dark` #ff19191f,
+`system_surface_bright_dark` #ff2c2b34, `system_outline_variant_dark` #ff484750,
+`system_primary_dark` #ffc5c2ee, `system_surface_container_high_dark` #ff1f1f26 (the top
+overlay window measured #1f1f25), `system_primary_container_dark` #ff504f74 (the selected pill
+measured #555375).
+
+`tests/assistant/test.sh` asserts `'h-12 cursor-pointer transition-colors'` on the tiles: red
+before the change ("App.tsx (48 dp Display Mode tile): missing"), green after. The colour-literal
+guard was proven red on this tree with a temporary `.probe { color: #123456; }` in
+`index.css` (restored). Every tab was opened on this bundle: Hardware & Games, Screen & Quick,
+Packs, mapping editor Touch, Remap, Keybind, Mouse.
+
+Checks on the commit: `npm run build`, `bash tests/assistant/test.sh`, `bash tests/test.sh`,
+`bash scripts/lint.sh` and `bash scripts/gate-node.sh` all exit 0.
+
+Not proven here: the light theme (the console runs dark) and a populated pack list (no pack
+release exists). Unchanged and left to the owner: the pad glyph row is `overflow-x-auto`, so its
+last chip sits under the round menu button at the right end, and the keyboard keys are 40 dp wide
+by 48 dp tall.
