@@ -558,3 +558,12 @@ The rest of the app is unchanged by this pass: display 1 keeps the 48 dp tab bar
 `tests/assistant/test.sh` asserts `const UNIT = 48`, `const ROW_H = 48`, `overflow-x-auto` on the
 keyboard container, no `FitBox` around `KeyboardView`, and the wider checkbox hit area
 (`after:-inset-4`). Red before the change: "mapping-keys.tsx (48 dp wide keys)".
+
+### Gate fixes after the Settings look (tk-ac3a01, 2026-12-17)
+
+- `src/App.tsx` is prettier-formatted again and `package-lock.json` moved vite past the critical
+  advisory GHSA-p4f5-76q4-ffq7 (`npm audit fix`, 0 vulnerabilities), so `scripts/gate-node.sh` is green.
+- The tab-height guard of `tests/assistant/test.sh` matches `TabsContent\s+value="hw"` so a formatted,
+  multi-line tag still satisfies it; the no-scroll assertions are unchanged.
+- Console 156ea02 after redeploy: window #19191f (system_surface_container_dark), Trigger Mode and
+  FPS pills 96 px = 5.81 mm (48 dp) on the bottom panel. Commit 839407d on feature/tk-ac3a01-android-style.
