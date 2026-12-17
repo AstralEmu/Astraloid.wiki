@@ -654,3 +654,13 @@ Not proven here: the light theme (the console runs dark) and a populated pack li
 release exists). Unchanged and left to the owner: the pad glyph row is `overflow-x-auto`, so its
 last chip sits under the round menu button at the right end, and the keyboard keys are 40 dp wide
 by 48 dp tall.
+
+Correction and completion (commit 6a4acbc, same day): the tonal fill of the chosen tile was
+declared as `bg-secondary-container`, a role name Tailwind never registered, so no rule was
+generated, class merging dropped the Card fill and the current mode drew the page background
+(`#19191f`) while the other two tiles kept `#2c2b33`. `index.css` now registers
+`--color-secondary-container` and `--color-on-secondary-container` on the secondary pair, and
+`tests/assistant/test.sh` refuses any colour class of `src/` that has no rule in the built
+stylesheet. On the console the chosen tile measures 96 px = 5.81 mm = 48 dp with fill
+`#3a394b` (`system_secondary_container_dark` `#ff3a394d`), the two others `#2c2b33`
+(`system_surface_bright_dark`), and the tab still fits without scrolling.
