@@ -392,5 +392,16 @@ Proof on this host: `bash tests/branding/recents.sh` red before the patch existe
 applies to the synced Launcher3 HEAD; the patched `TaskThumbnailCache.kt` compiles with the tree kotlinc
 2.2.0 against the Soong `classpath.rsp` and `Launcher3QuickStep.jar` (exit 0, no error).
 
+2026-12-18, the fix above was not enough (owner, ROM 495a21e: empty on the first opening, filled after
+HOME and reopening): the copy preloaded while the app was starting was held in the task and the cache,
+and reused. The patch now reuses no held or cached copy for a task of a non-default display and takes a
+fresh snapshot first; the stored one only serves when none can be taken.
+
+Proven on console 156ea02 (ROM 495a21e, 2026-12-18, `app_process` probe calling
+`ITaskSnapshotManager`, Settings visible on display 1): `getTaskSnapshot` returns null,
+`takeTaskSnapshot(updateCache=true)` returns a 1240x1080 snapshot with `mIsRealSnapshot=true`.
+The patched `TaskThumbnailCache.kt` compiles with the tree kotlinc. A `Launcher3QuickStep` module built
+from the local tree (older than the ROM) crash-loops: verify this on a ROM build only.
+
 Not proven: the Soong build, and the fix on a flashed ROM (the card showing the app). Not run on the console:
 the framework call `takeTaskSnapshot` for a task of display 1 (read from source only).
