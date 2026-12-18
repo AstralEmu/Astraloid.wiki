@@ -74,6 +74,11 @@ an overlay value in `values/` does not replace a translated `values-xx` entry of
 French (or any other translated locale) still shows the upstream wording. A French overlay was written and removed:
 the repository guard refuses French text in tracked files. Per-locale overlays need an owner decision on that rule.
 
+Superseded on 2026-12-18 (tk-fe6926): the owner ordered every Android locale, and per-locale overlays are
+generated. An overlay value in `values/` still does not replace a translated `values-xx` entry of the target,
+so every overridden string now ships in every locale of the target; see "Translations: every Android locale"
+at the end of this page.
+
 Left unchanged on purpose: the "LineageOS statistics" screen (`anonymous_statistics_*`). It names the LineageOS
 statistics service that receives the data, so renaming it would misdescribe where the data goes.
 
@@ -87,6 +92,9 @@ statistics service that receives the data, so renaming it would misdescribe wher
 The other strings are overridden in the default locale only. On the diagnostic data page, a translated
 locale builds "send data to %s" from `os_name` and therefore names Astraloid, while the data goes to
 LineageOS: open point, it needs per-locale overlays.
+
+Superseded on 2026-12-18 (tk-fe6926): the wizard strings now ship in every locale too, see
+"Translations: every Android locale". The diagnostic page still names LineageOS, as the target of the data.
 
 Not verified: Soong build and rendering on a console.
 
@@ -316,3 +324,52 @@ the animation. The bottom panel is 1240 x 1080 (see Technique-Displays): the And
 rescaling, so the sides are cropped there. Not verified: rendering on both panels (needs a device); the no-rescale
 behaviour is from the player's design, not observed.
 
+## Translations: every Android locale (tk-fe6926)
+
+Owner order 2026-12-18: every string Astraloid adds or rebrands exists in every Android locale. This
+supersedes the "default locale only" paragraphs above and the "Packs tab English only" rule of
+[[Technique-Config-Packs]].
+
+Locale set: the `values-<locale>` directories of `frameworks/base/core/res/res` of the synced tree,
+variants such as `television`, `watch`, `gender` and `mcc` dropped (149 locales), plus the 13
+locales LineageOS translates and AOSP does not (`tests/i18n/locales-lineage.txt`) for the overlays of
+LineageOS apps (LineageParts, lineage-sdk, SetupWizard, Updater). `tests/i18n/check.py` compares the
+tracked lists with the synced tree, so a sync that adds or drops a locale fails the test.
+
+Correction 2026-12-18 (same ticket, counted on the tree): the set holds 150 locales, not 149:
+`tests/i18n/locales.txt` has 150 entries and `tests/i18n/check.py` matches them against
+`frameworks/base/core/res/res`. The overlays of Thor Screen Shield, the pack writer, the Shizuku
+tile, the launcher and the keyboard carry those 150; the four LineageOS overlays carry 163
+(150 + 13). The Thor Assistant UI holds one file per UI language tag: 80 files serving the 150
+locales, and every `en-*` locale reads the English source. Red then green: removing one generated
+file makes `tests/i18n/test.sh` fail ("missing 1 key(s)"), restoring it passes. The tree's own
+`aapt2` (`out/host/linux-x86/bin/aapt2 compile --dir`) accepted the 11 resource directories.
+
+How the strings are carried:
+
+- Overlay apps (LineageParts, lineage-sdk, SetupWizard, Updater, Thor EQ, Thor Assistant, the Shizuku
+  tile): one `res/values-<locale>/strings.xml` per locale beside `res/values/`, generated from the
+  English source. For a LineageOS app the upstream translation of that locale is reused when it only
+  names LineageOS, and generated otherwise.
+- Patched apps keep their English source in the patch: `recents-both-panels.patch`,
+  `screen-choice.patch` (`com.android.launcher3`), `pin-keyboard.patch`
+  (`com.android.inputmethod.latin`) and `updater.patch` add no `res/values-*` file. The
+  translations are static RROs next to them: `AstraloidLauncherStringsOverlay`,
+  `AstraloidLatinImeStringsOverlay` and the existing `AstraloidUpdaterOverlay`.
+- Thor Assistant UI: `ui/src/lib/i18n.ts` holds the English source and `ui/src/lib/locales/<tag>.json`
+  the 80 translations; `ui/src/lib/locale.ts` maps the WebView's `navigator.language` to the file.
+- Java and manifests show resources, not literals (`ThorAssistantService`, `EqService`, the
+  `android:label` of the assistant, the pack writer and the screen shield).
+
+The translations are machine written, not reviewed by native speakers. Brand names (Astraloid, Thor,
+Shizuku), acronyms (FPS, GPU, Hz) and placeholders (`%s`, `{name}`) are left as they are; a
+non-ASCII character is written as a `\uXXXX` escape because the repository guard refuses it.
+
+Enforced by `tests/i18n/test.sh`: every translatable key of every resource directory and of the UI
+exists in every locale, with the same key set and the same placeholders and no empty value, and the
+tracked locale lists equal the synced tree. `tests/branding/recents.sh` adds that the launcher patch
+carries no `values-*` file and that the overlay covers the strings the patch adds; `tests/assistant/test.sh`
+checks that no visible literal is left in the UI.
+
+Not verified: a Soong build of the new resource directories and the rendering on a console in a
+non-English locale. `aapt2 compile` accepted every generated directory on the host.

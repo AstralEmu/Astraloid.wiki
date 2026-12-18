@@ -140,6 +140,14 @@ selected from `getLanguage()` (the device locale). French accented characters
 use `\uXXXX` escapes: the repository guard refuses accented characters in
 tracked files.
 
+Superseded on 2026-12-18 (tk-fe6926): the owner ordered every Android locale. `i18n.ts` now holds the
+English source only, and `ui/src/lib/locales/<tag>.json` carries one file per Android locale (80
+tags), chosen from `navigator.language` by `ui/src/lib/locale.ts`. `tests/i18n/test.sh` checks the
+key sets. See "Translations: every Android locale" in [[branding]].
+
+Correction 2026-12-18 (same ticket): the 80 files are one per UI language tag and serve the 150
+Android locales of the framework set; an `en-*` locale reads the English source.
+
 ## The loader never ends the app (tk-99f2e6)
 
 Console proof (ROM 3d022dc): an SELinux denial of `udp_socket create` made
