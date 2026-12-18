@@ -672,3 +672,14 @@ generated, class merging dropped the Card fill and the current mode drew the pag
 stylesheet. On the console the chosen tile measures 96 px = 5.81 mm = 48 dp with fill
 `#3a394b` (`system_secondary_container_dark` `#ff3a394d`), the two others `#2c2b33`
 (`system_surface_bright_dark`), and the tab still fits without scrolling.
+
+## Start of the service (tk-211b50)
+
+- `ThorAssistantService.onStartCommand` builds the bottom panel WebView once the user is
+  unlocked (`ThorOverlay.prepare()`); the page still loads in `show()`.
+- `ConfigPacks` publishes the pack list before any download, never holds its monitor during
+  network I/O, and runs a failed check again when the default network becomes available
+  (`PackRefresh`). Nothing is queued once the service has stopped.
+- `tests/assistant/ConfigPacksTest.java` drives the real class against the platform stand-ins
+  in `tests/assistant/stubs/`.
+- Unverified: Soong build, console behaviour, and the cause of the delay after power-on.
