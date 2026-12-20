@@ -24,7 +24,7 @@ The module system applies; the overlay needs three kinds of work.
    `android_build@lineage-24.0` `core/board_config.mk:255` has it; PixelOS
    `android_build@seventeen` `core/board_config.mk` has no such line), so the
    SELinux dirs, the fs-config GID, the kernel fragment and the boot-animation
-   variable of `overlay/BoardConfigExtra.mk:10,13,17,20,31` need another
+   variable of `overlay/BoardConfigExtra.mk:10,13,17,22,31` need another
    vehicle (a 2-line patch of their `board_config.mk`, or folds into the device
    tree's BoardConfig). The same for `verify_overlay_include`
    (`scripts/lib.sh:236-239` checks only
