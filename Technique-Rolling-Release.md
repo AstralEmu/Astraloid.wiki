@@ -70,3 +70,29 @@ What remains under the same rule, and the owner decisions it needs:
 - `fix/tk-3efbeb-rolling-release` is merged into `fix/L26-sync-retry` (8f80915); tests and lint green.
 - The `tk` workflow on `bf80b8d` is green in every gate job; auto-merge is skipped as designed (`vars.TK_AUTO_MERGE` unset).
 - Local ROM build restarted at `bf80b8d` from `/home/gabriel/GIT/Ethiquema/Astraloid-build`.
+
+## 2026-12-20 - the toolchain frozen exactly (tk-b62c0a)
+
+The owner decision tk-b62c0a settled the owner-decision list of the 2026-12-11
+update, together with the finding F15 of tk-65d43f (mutable refs on the signing
+host). Pinned now, the value sitting next to its use in the repository:
+
+- the container base `ubuntu:24.04` by manifest digest, in `container/Containerfile`;
+- the `repo` launcher by SHA-256 checksum, verified while the image builds, in
+  `container/Containerfile`;
+- every GitHub action by commit SHA, the version kept as a trailing comment, in
+  `build.yml`, `tk.yml` and `cleanup.yml`;
+- the lint images `koalaman/shellcheck` and `rhysd/actionlint` by manifest digest,
+  in `scripts/lint.sh`.
+
+`tests/pins/test.sh` refuses the reintroduction of a floating action tag, a bare
+`ADD` of the launcher or an unpinned image. Refreshing a pin stays a conscious
+act: the one-liners that produced the current values recompute the digest, the
+checksum or the commit SHA, the pin and its comment carry the new value, and a
+push to the branch decides.
+
+Everything else keeps resolving at build time by the rule above: the NodeSource
+`node_22.x` line (its >= 22.12 floor is checked before any build), the apt
+content of the container, the `lineage-24.0` manifest branch and every upstream
+app release.
+
