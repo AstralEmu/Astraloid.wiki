@@ -105,3 +105,17 @@ private curl config), each asset upload fails loud, and `tests/release/test.sh` 
 upload host and refuses the API host for uploads. Branch `fix/tk-e1dd9a-upload-host`
 (`e5edb21`), merged by the auto-merge job (flow `3a8b9f2`). Not yet proven: a publication that
 finishes (needs the next ROM run).
+
+## 2026-12-20 (tk-3e403f): a foreign draft is refused, pin URLs validated
+
+- `release-publish.sh` refuses a draft release another run staged for a different commit: a
+  `new` publication reuses a draft of the same tag only when its `target_commitish` and its
+  body footer prove it carries this commit. A draft whose body holds no footer is refused too.
+  Nothing of the refused build is uploaded and the draft keeps every asset it has. A retry of
+  the same release job (same commit) still fills its own draft.
+- The guard completes the one of tk-e1dd9a, which never replaces the zip of the first build of
+  a release: the flash images of a taken-over draft carry no date, so before this change a
+  different commit's build silently replaced them and kept the first attempt's text.
+- `tests/release/test.sh` asserts the two refusals, that the refused draft keeps its assets,
+  and that a same-commit draft is filled again. Proof: `bash tests/test.sh` -> "tests passed",
+  `bash scripts/lint.sh` exit 0 on branch `fix/tk-3e403f-release-pins`.

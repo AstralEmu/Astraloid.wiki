@@ -213,3 +213,10 @@ portable-storage context= option, which vold may not apply to an ntfs3 superbloc
 | v1 limit in UI and docs: an app private /data/data config out of scope | stated | `pack.limit` in both dictionaries; `docs/Technique-Config-Packs.md` |
 | No line of either side lost at a block boundary; the base holds only what the pack applied | built, host-tested, not seen on a console | host probe on the previous revision lost a user line and a pack line; `PackMergeTest` (user insertion inside a pack block, pack insertion inside a user block, next base of a deferred and of an applied region) and the `base` assertions of `PackApplyTest` pass |
 | A file of a few thousand lines is merged line by line; past the 16M-cell bound it is left alone and reported `large` | built, host-tested, not seen on a console | probe on the previous revision, 1500 lines, pack change silently dropped (`changed=false kept=1500 updated=0`); `PackMergeTest` now covers 1500 lines untouched and user-edited, and the bound; `PackApplyTest` covers the `large` decision |
+
+## 2026-12-20 - release guards and pin URLs (tk-3e403f)
+
+| Demand | State | Proof |
+| --- | --- | --- |
+| Publication must not clobber an original asset | branch `fix/tk-3e403f-release-pins`, host tests green, CI pending | `scripts/release-publish.sh` refuses a draft release of another commit, or one whose body carries no commit footer; the refused draft keeps its assets and nothing of this build is uploaded; a same-commit retry still fills its own draft (`tests/release/test.sh`). `bash tests/test.sh` -> "tests passed", `bash scripts/lint.sh` exit 0 |
+| The download URLs of a resolved pin are validated | same branch | `resolve-apps.sh` requires the character set of a plain HTTPS URL on the asset, checksum-file and license URLs before writing the pin; `fetch-apps.sh check_pin` repeats the check on a reused pin; `tests/apps/test.sh` refuses a URL with a newline or a semicolon and a pin whose URL carries a metacharacter |

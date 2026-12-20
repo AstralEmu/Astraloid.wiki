@@ -178,6 +178,12 @@ and writes `resolved.pin`.
   for a checksum file of the same release (`<asset>.sha256`, `SHA256SUMS`,
   `<asset>.sha256sum`), downloads it and requires a 64-hex value, with the asset
   name when the file carries one.
+- **URL.** Every download URL the resolver takes from the API (asset, checksum file
+  and license) must hold only the characters of a plain HTTPS URL before it is
+  written into `resolved.pin`: the pin lines are sourced unquoted by
+  `fetch-apps.sh`, so a control character or a shell metacharacter in a hostile
+  API answer can never become a command there. `fetch-apps.sh` repeats the same
+  check on a reused `APPS_PIN` before its first download.
 - **No digest and no checksum file.** The resolver fails with the exact error;
   it never trusts a download blindly. The owner decides whether that release
   may be used.
