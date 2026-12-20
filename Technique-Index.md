@@ -35,6 +35,7 @@ the same page.
 | [[Technique-OTA]] | Over-the-air updates (open) |
 | [[Technique-Rules]] | The code-law rulebook applied to the repository |
 | [[compile-audit]] | Compile audit of the overlay against the synced tree |
+| [[Technique-PixelOS-Port]] | Feasibility of the overlay and the modules on a PixelOS alioth tree (study tk-d5a657) |
 | [[Technique-Displays]] | The two panels, the focus and the secondary launcher |
 
 ## Project memory
