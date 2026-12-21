@@ -68,6 +68,31 @@ patched Java files against the built Launcher3 classpath (the two new string ids
 an existing one, the prebuilt `R` class predates them). Not verified: Soong build, behaviour on
 the console, in particular moving an already running task to the other screen.
 
+`patch_launcher` now syncs the patch with whichever launcher the build fetched: the
+LineageOS one, or the PC Launcher3 of the linux module
+(`mateusseiboth/android_packages_apps_Launcher3`, pinned `0d4b98e` by
+`modules/linux/manifest.xml` of the lineage-linux merge the workflow pin carries). The
+fork builds its shortcut list from the same opening lines, so the QuickstepLauncher hunk
+keeps the context both trees share and loses its stock-only trailing lines, accepted by
+`Regress-Accept` (tk-10c00e). The two launcher revisions are kept as
+`tests/branding/fixtures/{lineage,pc}-QuickstepLauncher.java`; `tests/branding/test.sh`
+applies the patch to both.
+
+Correction (2026-12-21, tk-10c00e): the paragraph above is superseded. The fork-shaped
+file is not a trimmed stock hunk and no Regress-Accept applies:
+`overlay/branding/launcher/screen-choice.patch` keeps its committed bytes for the
+LineageOS launcher, and the copy beside it,
+`overlay/branding/launcher-fork/screen-choice.patch`, is a full regeneration from the
+fork tree (mateusseiboth 0d4b98e) carrying the fork hunk `@@ -527,6 +529,7`, which
+fits because the fork adds its Linux jump list right after the list first entry.
+`patch_launcher` (scripts/lib.sh) selects the fork copy when the synced launcher
+carries the fork marker `src/com/android/launcher3/model/LinuxApps.kt`; a stale fork
+copy stops the build like the other patches. The two launcher revisions are recorded
+as `tests/branding/fixtures/{lineage,pc}-QuickstepLauncher.java` and the fixture tests
+apply each patch to its own launcher; the routing of `patch_launcher` is replayed in
+tests/branding/test.sh. The red proof: the committed patch refuses the fork fixture
+(`the screen-choice patch does not apply to the pc launcher`).
+
 ### Primary screen (tk-33569a): cause not proven, nothing changed
 
 | Fact read in the synced tree | Proof |
