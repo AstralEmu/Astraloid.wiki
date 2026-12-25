@@ -6,6 +6,26 @@
 
 # Preinstalled apps (L21)
 
+Module split (tk-fdb604): Obtainium and Shizuku themselves are the lineage-linux
+apps module now — build.yml declares the two entries to the shared
+linux-android action (modules apps defaults pixel-shift in linux_modules),
+which resolves their latest releases, verifies the digests, keeps the upstream
+signatures and installs the licenses, notices and permission grants that the
+module generates in vendor/extra/apps (tests/linux-modules/test.sh). What stays
+in this overlay, overlay/apps-ast, is what the module does not do: the emulation
+pack and the Obtainium list entries, the preference defaults and the list
+filler, the Shizuku server boot service and the server libraries extracted at
+build time from the module's verified APK (scripts/lib.sh,
+extract_shizuku_libs), and the Settings tile. The fragment is inherited with:
+
+    $(call inherit-product, vendor/extra/apps-ast/product.mk)
+
+and the list fetch happens after breakfast:
+
+    bash /astraloid/overlay/apps-ast/fetch-apps.sh /tree/vendor/extra/apps-ast
+
+The sections below the banner keep their historical wording.
+
 This overlay adds one upstream application to the product: Obtainium v1.7.5.
 The APK is not committed. The build fetches it from the upstream release,
 pins the version and verifies its SHA-256; the same rule applies to the
@@ -133,7 +153,7 @@ inherit it with exactly:
 `rsync --delete` and removes them from `vendor/extra`. Add exactly this line
 after `apply_overlay /astraloid /tree` and before the first `m` invocation:
 
-    bash /astraloid/overlay/apps/fetch-apps.sh /tree/vendor/extra/apps
+    bash /astraloid/overlay/apps-ast/fetch-apps.sh /tree/vendor/extra/apps-ast
 
 Without that line, Soong fails on the missing `Obtainium.apk` instead of
 silently shipping an unverified file. `tests/test.sh` runs
@@ -197,7 +217,7 @@ The ABI is an input of the build, never a name written in the repository:
 as `APPS_ABI`, and the asset pattern selects the matching Obtainium APK. The
 fetch runs there, after `apply_overlay` and `breakfast`:
 
-    bash /astraloid/overlay/apps/fetch-apps.sh /tree/vendor/extra/apps
+    bash /astraloid/overlay/apps-ast/fetch-apps.sh /tree/vendor/extra/apps-ast
 
 The product fragment is inherited with exactly:
 
@@ -784,3 +804,22 @@ Proof: `checkfc -t` with the upstream test data and the patched
 `private/file_contexts` returns 2 with exactly the two warnings of the ROM
 run; with the patched test data it returns 0 and prints nothing. ROM run
 pending.
+
+## Two domains for the Obtainium helpers (tk-45ac63)
+
+Correction of the sections above ("App-data exemption", "Correction: the
+private policy route" and the two privileges tables). The build patch now
+declares a second platform private domain, `astraloid_obtainium_prefs`, with
+its own `astraloid_obtainium_prefs_exec`, in
+`system/sepolicy/private/astraloid_obtainium_prefs.te`, for the preferences
+helper only. The eight app-data neverallow exemptions name that type and still
+that one only; the app-list domain (`astraloid_applist`) keeps no
+`app_data_file` write, no `setfscreate`, no identity drop and no
+`mlstrustedsubject`. The union of the two allow sets is the allow set of the
+old single domain, and `contexts/file_contexts_test_data` labels the prefs
+binary with its own exec type. `restore_appdata_neverallows`
+(`scripts/lib.sh`) removes both created policy files before a sync, and
+`tests/apps/test.sh` asserts both files, both exec-type labelings and the
+unchanged exemption count. In the privileges table of the preferences helper,
+the `self:process setfscreate` row is carried by
+`astraloid_obtainium_prefs` from this correction on.
