@@ -8,6 +8,23 @@ root. Paths inside the old module are relative to that module.
 The ROM is public: it must not force a country or a locale. Nothing in this
 overlay sets one, and `tests/defaults/test.sh` rejects any attempt to add one.
 
+## Module split (tk-fdb604)
+
+The first-boot settings steps and the swappiness helper are the lineage-linux defaults module now: the ROM
+installs it through the shared linux-android action (`.github/workflows/build.yml`, baseline modules), and the
+module writes `vendor/extra/defaults/` into the tree with its product fragment
+`vendor/extra/defaults/product.mk`, its `defaults-settings` service (the settings steps of
+`etc/defaults/options.conf`) and the swappiness it applies at boot (`tests/linux-modules/test.sh`).
+`overlay/defaults/` is gone; the swappiness rc and helper described below are historical. What stays in this
+overlay is the RRO that seeds the settings database and the first-boot palette, `overlay/defaults-rro/`
+(`AstraloidDefaultsOverlay`, `theming_defaults`; the dreams defaults name the Thor dreams service of
+`overlay/thor-dream`), inherited from `overlay/product.mk` with:
+
+```make
+$(call inherit-product-if-exists, vendor/extra/defaults-rro/product.mk)
+```
+
+(`tests/defaults/test.sh`)
 ## Implemented
 
 ### swappiness
@@ -36,7 +53,7 @@ to this file, while the vendor service already proves that the
 | --- | --- |
 | Old module | `customize.sh:154-171` set `screensaver_enabled=1`, `screensaver_activate_on_sleep=1` and `screensaver_components=com.thor.dreams/.ThorDreamService` (secure settings). |
 | Upstream | On a fresh database, `SettingsProvider` seeds those three settings from framework resources: `config_dreamsEnabledByDefault`, `config_dreamsActivatedOnSleepByDefault` and `config_dreamsDefaultComponent` (`frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java:2219-2226`, called from `onCreate` at `:180`). AOSP defaults are true, false and the DeskClock dream (`frameworks/base/core/res/res/values/config.xml:2883,2887,2892`). |
-| Mechanism | A static RRO on the `android` package overriding those three resources (`overlay/defaults/res/values/config.xml`). The component is the DreamService installed by the thor-dream fragment (L17), `com.thor.dreams/.ThorDreamService`. |
+| Mechanism | A static RRO on the `android` package overriding those three resources (`overlay/defaults-rro/res/values/config.xml`). The component is the DreamService installed by the thor-dream fragment (L17), `com.thor.dreams/.ThorDreamService`. |
 
 The RRO is applied before the settings database is created: the system server
 starts `OverlayManagerService` at
@@ -82,6 +99,10 @@ would require an upstream patch or a bootloader change.
 | Mechanism | The same static RRO overrides `theming_defaults` with the framework value `*|TONAL_SPOT|home_wallpaper`, at priority 400: above the LineageOS framework overlay (300) and the device overlay (275). The wizard and the system UI then open on the palette the Astraloid wallpaper produces, and keep following it like any wallpaper-derived palette. |
 
 ## Build integration
+
+> Superseded by the module split at the top (tk-fdb604): the fragment below is
+> historical; the module's parts ride the lineage-linux integration and the RRO
+> fragment is `overlay/defaults-rro/product.mk`.
 
 `overlay/defaults/product.mk` is the product fragment. `overlay/product.mk`
 must inherit it with exactly:
@@ -136,6 +157,15 @@ Security compromises: the lock screen is off by default, as in the module; the
 services run in the platform `shell` domain, one of them with UID root and no
 capability. Re-enable a package with `pm enable <package>`.
 
+Correction (tk-45ac63, 2026-12-20): the `wifi_scan_throttle_enabled=0` row
+above is applied no longer by a root parity service but by ThorAssistant
+itself: the platform-signed app holds `NETWORK_SETTINGS` and calls
+`WifiManager.setScanThrottleEnabled(false)` at its first start with unlocked
+storage, still recorded under `astraloid_default_wifi_scan_throttle`. No
+parity service runs as root any more; the root+shell service existed only for
+that one command. The lock-screen compromise and the `shell`-UID parity
+service are unchanged.
+
 Also ported: the 8 px panel refresh every four hours (`PixelShiftSchedule`), and
 the AYN button waking the device out of the screensaver (`DEVICE_POWER`).
 `alert_window_notification_state_com.thor.assistant` needs nothing: the
@@ -162,3 +192,30 @@ Update (tk-bec8e5): the ACC row above also needs
 Without it the health HAL advertises bypass, lineage-sdk forces a 1 % recharge
 margin, and charging resumes below 74 instead of below 70 (`docs/charging.md`,
 "Recharge margin").
+
+## 2026-12-13 - debloat list corrected to LineageOS
+
+The table above names the module's list. The owner checked it on the console
+(156ea02, ROM 07dc58a, `pm list packages`): seven of its packages do not exist
+on LineageOS, and the list is now the LineageOS ones, disabled once at first
+boot (global setting `astraloid_default_debloat`): com.android.bips,
+bookmarkprovider, deskclock, dreams.basic, dreams.phototable,
+printservice.recommendation, printspooler, providers.calendar, smspush,
+wallpaper.livepicker, org.lineageos.audiofx, etar, recorder, twelve. Removed
+from the list because LineageOS does not ship them: com.android.calendar,
+music, musicfx, soundrecorder, providers.partnerbookmarks,
+com.google.android.apps.wellbeing, com.google.android.feedback. Kept installed on
+the owner's order: Glimpse, Jelly, Camelot, Calculator, and aptX must never be
+touched. Proof: `overlay/module-parity/astraloid-parity.sh`, `tests/module-parity/test.sh`,
+merged in `flow` (`883c163`).
+
+## 2026-12-14 - calculator and browser disabled (owner order, tk-8c5560)
+
+Supersedes, for these two only, "Kept installed on the owner's order" above:
+Calculator (`com.android.calculator2`) and Jelly (`org.lineageos.jelly`) are now
+in the debloat list, disabled at first boot like the other entries. Glimpse,
+Camelot and aptX stay untouched. A console whose global setting
+`astraloid_default_debloat` is already 1 does not get them: the step never runs
+again (console 156ea02: the setting is 1, both packages enabled).
+
+

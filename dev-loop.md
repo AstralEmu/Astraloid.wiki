@@ -104,7 +104,11 @@ bundles that the app's `asset_dirs` consume.
 `tests/devloop/test.sh` covers the installed-path derivation and the deploy
 failure modes with a stub adb. `astraloid`, `scripts/*.sh`, `tests/test.sh`
 and `tests/devloop/test.sh` pass shellcheck 0.9.0 and 0.12.0 with `-x` and no
-disable.
+disable. Since tk-fdb604 the static check of `tests/test.sh` runs the same
+digest-pinned 0.12.0 image as `scripts/lint.sh` (podman or docker, loud without
+an engine): the ambient shellcheck of a host must not decide the verdict (build
+run 51629452959: the hosted shellcheck reported 32 SC2031 finds that 0.12.0
+does not emit, and the pinned lint job passed the same file).
 
 ## Unverified
 
