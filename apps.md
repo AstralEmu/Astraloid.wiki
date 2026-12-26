@@ -150,10 +150,16 @@ inherit it with exactly:
 
 `scripts/in-container.sh` must fetch the artifacts after every
 `apply_overlay` that precedes a build, because `apply_overlay` uses
-`rsync --delete` and removes them from `vendor/extra`. Add exactly this line
-after `apply_overlay /astraloid /tree` and before the first `m` invocation:
+`rsync --delete` and removes them from `vendor/extra`. The fetch ran after
+`apply_overlay /astraloid /tree` and before the first `m` invocation:
 
-    bash /astraloid/overlay/apps-ast/fetch-apps.sh /tree/vendor/extra/apps-ast
+    bash /astraloid/overlay/apps/fetch-apps.sh /tree/vendor/extra/apps
+
+Superseded (tk-fdb604): the apps-ast remainder retargeted the same fetch to
+`bash /astraloid/overlay/apps-ast/fetch-apps.sh /tree/vendor/extra/apps-ast`,
+and the lineage-linux apps module now runs it inside the module integration
+(`fetch_app_list /tree` in `scripts/in-container.sh`); the module declares the
+two apps in `build.yml`.
 
 Without that line, Soong fails on the missing `Obtainium.apk` instead of
 silently shipping an unverified file. `tests/test.sh` runs
@@ -215,9 +221,12 @@ and writes `resolved.pin`.
 The ABI is an input of the build, never a name written in the repository:
 `scripts/in-container.sh` reads `TARGET_CPU_ABI` after `breakfast`, exports it
 as `APPS_ABI`, and the asset pattern selects the matching Obtainium APK. The
-fetch runs there, after `apply_overlay` and `breakfast`:
+fetch ran there, after `apply_overlay` and `breakfast`:
 
-    bash /astraloid/overlay/apps-ast/fetch-apps.sh /tree/vendor/extra/apps-ast
+    bash /astraloid/overlay/apps/fetch-apps.sh /tree/vendor/extra/apps
+
+Superseded (tk-fdb604): the module integration runs it (`fetch_app_list /tree`);
+the `apps-ast` form above resolved the same artifacts for the remainder.
 
 The product fragment is inherited with exactly:
 
