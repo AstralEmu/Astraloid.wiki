@@ -22,6 +22,11 @@ overlay is the RRO that seeds the settings database and the first-boot palette, 
 
 ```make
 $(call inherit-product-if-exists, vendor/extra/defaults-rro/product.mk)
+Since tk-ef0a60 (module side L29, lineage-linux flow 92892dc) the module's `defaults-swappiness`
+service triggers like the vendor, on `sys.boot_completed=1` and in charger mode (the triggers of
+`init.qti.kernel.rc`), instead of on the `init.svc.*` property, and the helper waits for the vendor
+script itself, bounded at 120 s: an `init.svc.*` property change never dispatches property-trigger
+actions on this ROM, so an `init.svc.kernel-post-boot=stopped` trigger is dead code.
 ```
 
 (`tests/defaults/test.sh`)
@@ -34,11 +39,14 @@ $(call inherit-product-if-exists, vendor/extra/defaults-rro/product.mk)
 | Old module | `service.sh:141-149` wrote 0 to `/proc/sys/vm/swappiness`. |
 | Upstream | The vendor post-boot script writes 100 to the same file (`vendor/ayn/qcs8550-common/proprietary/vendor/bin/init.kernel.post_boot.sh:131`). It runs from the `kernel-post-boot` oneshot service, started on `sys.boot_completed=1` (`vendor/ayn/qcs8550-common/proprietary/vendor/etc/init/hw/init.qti.kernel.rc:153-158,160-168`). |
 | Mechanism | A vendor init service that runs after the vendor one has stopped: `on property:init.svc.kernel-post-boot=stopped` starts `astraloid-swappiness` (`overlay/defaults/init/astraloid-defaults.rc`). init publishes `init.svc.<name>=stopped` when a oneshot service exits (`system/core/init/service.cpp:337`, documented in `system/core/init/README.md:907`). |
+| Trigger, update tk-ef0a60 | Starts on `on property:sys.boot_completed=1` and `on charger`, the triggers the vendor itself uses for `kernel-post-boot` (`init.qti.kernel.rc:153,168`); the helper (`astraloid-defaults.sh`) then waits, bounded to 120 s, for `init.svc.kernel-post-boot` to read `stopped` before writing. A trigger on `init.svc.*` never reaches the actions: a property trigger in a vendor rc must name a property its context may set (`system/core/init/action_parser.cpp:74` refuses an "unexported property trigger"), and the console replay of the kernel-post-boot transition (ROM f834c35, tk-ef0a60) started nothing. |
 
 The trigger is a state transition, not a second `sys.boot_completed` handler:
 the ordering between two actions on the same property would depend on rc parse
 order, while the `init.svc` property is set after the vendor script has
 actually exited.
+
+Update tk-ef0a60: superseding the paragraph above. Two actions on `sys.boot_completed=1` run in rc parse order, but the order between the vendor start and this start no longer matters: the helper reads the `init.svc.kernel-post-boot` value and writes only once it reads `stopped`, so the write follows the vendor script's exit whatever the parse order, and a vendor script that never stops degrades to the vendor value instead of hanging the boot (the wait is bounded).
 
 The write goes through a small script run by `/vendor/bin/sh`
 (`overlay/defaults/init/astraloid-defaults.sh`), in the same service form as
@@ -134,6 +142,10 @@ runs from `tests/test.sh`.
   synced trees. The service deliberately reuses the vendor post-boot service
   form (`/vendor/bin/sh` plus a script) so it runs with the same domain and
   permissions as the service that already writes this file.
+- The post-boot gate of the two services (the value wait in
+  `astraloid-defaults.sh` and in `overlay/performance/main.c`) is checked on
+  the host (compile, contract tests) and, for the trigger mechanism, on the
+  console of ROM f834c35 (tk-ef0a60); the behaviour at boot needs a new ROM.
 
 ## Module parity (tk-bec8e5)
 
